@@ -61,11 +61,19 @@ ENV OPENCODE_HOSTNAME=127.0.0.1
 ENV PATH="/home/node/.local/bin:/home/node/.opencode/bin:/home/node/.antigravity/bin:${PATH}"
 
 # Install OpenCode and Google Antigravity CLI (agy) as non-root user. No secrets baked into image.
-RUN if [ "$INSTALL_OPENCODE" = "true" ]; then \
-      curl -fsSL https://opencode.ai/v2/install | bash || echo "[redline-sandbox] OpenCode install failed — inspect upstream URL or install manually."; \
-    fi \
-    && if [ "$INSTALL_AGY" = "true" ]; then \
-      curl -fsSL https://antigravity.google/cli/install.sh | bash || echo "[redline-sandbox] agy install failed — inspect upstream URL or install manually."; \
+# Fail the build if either requested CLI cannot be installed or is not runnable.
+RUN set -eu; \
+    if [ "$INSTALL_OPENCODE" = "true" ]; then \
+      echo "[redline-sandbox] Installing OpenCode..."; \
+      curl -fsSL https://opencode.ai/v2/install | bash; \
+      test -x "$HOME/.opencode/bin/opencode"; \
+      "$HOME/.opencode/bin/opencode" --version; \
+    fi; \
+    if [ "$INSTALL_AGY" = "true" ]; then \
+      echo "[redline-sandbox] Installing Google Antigravity CLI (agy)..."; \
+      curl -fsSL https://antigravity.google/cli/install.sh | bash; \
+      test -x "$HOME/.local/bin/agy"; \
+      "$HOME/.local/bin/agy" --version; \
     fi
 
 WORKDIR /workspace
