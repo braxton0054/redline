@@ -255,16 +255,16 @@ export function PreviewView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-5 border-b border-[#E5E7EB] pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1F2937] sm:text-3xl">
+          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-[#1B1E24] sm:text-[32px]">
             Preview
           </h1>
-          <p className="mt-1 text-sm text-[#4B5563]">
+          <p className="mt-1 text-sm text-[#525866]">
             {config?.previewHost ? (
               <>
                 Isolated reverse proxy on{' '}
-                <span className="font-mono text-[#1F2937]">{config.previewHost}</span> with WebSocket HMR and separate preview authentication.
+                <span className="font-mono text-[#1B1E24]">{config.previewHost}</span> with WebSocket HMR and separate preview authentication.
               </>
             ) : (
               'Isolated reverse proxy for project dev servers with separate preview authentication.'
@@ -277,7 +277,7 @@ export function PreviewView({
             type="button"
             onClick={() => void loadState()}
             disabled={loading}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8] disabled:opacity-50"
+            className="btn btn-secondary"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -288,7 +288,7 @@ export function PreviewView({
               type="button"
               onClick={() => void mintPreviewTicket(selectedProject, 'iframe')}
               disabled={ticketLoading}
-              className="min-h-[48px] whitespace-nowrap bg-[#D91E2A] px-5 text-sm font-medium text-white transition-colors hover:bg-[#B91721] disabled:opacity-60"
+              className="btn btn-primary"
             >
               {ticketLoading ? 'Refreshing...' : 'Reload preview'}
             </button>
@@ -297,7 +297,7 @@ export function PreviewView({
               type="button"
               onClick={() => void handleStartServer()}
               disabled={busyAction === 'start'}
-              className="min-h-[48px] whitespace-nowrap bg-[#D91E2A] px-5 text-sm font-medium text-white transition-colors hover:bg-[#B91721] disabled:opacity-60"
+              className="btn btn-primary"
             >
               {busyAction === 'start' ? 'Starting...' : 'Start dev server'}
             </button>
@@ -306,13 +306,13 @@ export function PreviewView({
       </div>
 
       {error && (
-        <div role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-5 py-4 text-sm text-[#991B1B]">
+        <div role="alert" className="alert-error">
           {error}
         </div>
       )}
 
       {/* Controls Bar */}
-      <div className="flex flex-col gap-3 border border-[#E5E7EB] bg-[#F7F7F8] p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 card-subtle p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="min-w-[220px]">
             <label htmlFor="preview-project-select" className="sr-only">
@@ -323,7 +323,7 @@ export function PreviewView({
               value={selectedProject}
               onChange={(event) => onSelectProject(event.target.value)}
               disabled={projects.length === 0}
-              className="min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 text-sm text-[#1F2937] focus:border-[#D91E2A] focus:outline-none disabled:opacity-50"
+              className="field text-sm"
             >
               {projects.length === 0 ? (
                 <option value="">No projects</option>
@@ -342,15 +342,15 @@ export function PreviewView({
             </select>
           </div>
 
-          <div className="flex border border-[#D1D5DB] bg-white" role="group" aria-label="Preview viewport">
+          <div className="flex border border-[#8B877E] bg-[#FCFBF8]" role="group" aria-label="Preview viewport">
             <button
               type="button"
               onClick={() => setViewport('desktop')}
               aria-pressed={viewport === 'desktop'}
               className={`inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap px-4 text-sm font-medium transition-colors sm:flex-none ${
                 viewport === 'desktop'
-                  ? 'bg-[#1F2937] text-white'
-                  : 'text-[#4B5563] hover:bg-[#F7F7F8] hover:text-[#1F2937]'
+                  ? 'bg-[#1B1E24] text-white'
+                  : 'text-[#525866] hover:bg-[#F5F3EE] hover:text-[#1B1E24]'
               }`}
             >
               <Monitor className="h-4 w-4" />
@@ -360,10 +360,10 @@ export function PreviewView({
               type="button"
               onClick={() => setViewport('phone')}
               aria-pressed={viewport === 'phone'}
-              className={`inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap border-l border-[#D1D5DB] px-4 text-sm font-medium transition-colors sm:flex-none ${
+              className={`inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap border-l border-[#8B877E] px-4 text-sm font-medium transition-colors sm:flex-none ${
                 viewport === 'phone'
-                  ? 'bg-[#1F2937] text-white'
-                  : 'text-[#4B5563] hover:bg-[#F7F7F8] hover:text-[#1F2937]'
+                  ? 'bg-[#1B1E24] text-white'
+                  : 'text-[#525866] hover:bg-[#F5F3EE] hover:text-[#1B1E24]'
               }`}
             >
               <Smartphone className="h-4 w-4" />
@@ -377,7 +377,7 @@ export function PreviewView({
             <button
               type="button"
               onClick={() => setLogsOpen((prev) => !prev)}
-              className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8]"
+              className="btn btn-secondary"
             >
               {logsOpen ? 'Hide logs' : 'Logs'}
             </button>
@@ -393,7 +393,7 @@ export function PreviewView({
                   if (selectedProject) void mintPreviewTicket(selectedProject, 'tab');
                 }, 800);
               }}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8]"
+              className="btn btn-secondary"
             >
               <ExternalLink className="h-4 w-4" />
               Open tab
@@ -404,7 +404,7 @@ export function PreviewView({
               type="button"
               disabled={busyAction === 'stop'}
               onClick={() => void handleStopServer()}
-              className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-white px-4 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5 disabled:opacity-50"
+              className="btn btn-danger"
             >
               {busyAction === 'stop' ? 'Stopping...' : 'Stop server'}
             </button>
@@ -416,7 +416,7 @@ export function PreviewView({
                 setRevokeError(null);
                 setRevokeOpen(true);
               }}
-              className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-white px-4 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5"
+              className="btn btn-danger"
             >
               Lock preview
             </button>
@@ -426,23 +426,23 @@ export function PreviewView({
 
       {/* Main Preview Area */}
       {loading ? (
-        <div className="h-[480px] animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
+        <div className="h-[480px] animate-pulse border border-[#E3E0D8] bg-[#F5F3EE]" />
       ) : config && !config.configured ? (
-        <div className="border border-[#E5E7EB] bg-white p-6 sm:p-8">
-          <h2 className="text-lg font-semibold text-[#1F2937]">Preview domain not configured</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4B5563]">
+        <div className="card rounded-2xl p-6 shadow-xl sm:p-8">
+          <h2 className="text-lg font-semibold text-[#1B1E24]">Preview domain not configured</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#525866]">
             {config.reason ||
               'Set PREVIEW_DOMAIN in .env and point its DNS record to this VPS before opening live project previews.'}
           </p>
-          <p className="mt-3 max-w-2xl text-xs leading-5 text-[#6B7280]">
+          <p className="mt-3 max-w-2xl text-xs leading-5 text-[#5C6370]">
             Redline refuses to serve project code on the same host as the Redline UI so untrusted scripts cannot read your Redline session cookie or call the Redline API.
           </p>
         </div>
       ) : projects.length === 0 ? (
-        <div className="border border-[#E5E7EB] bg-[#F7F7F8] px-6 py-12 text-center">
-          <h2 className="text-lg font-semibold text-[#1F2937]">No projects to preview</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#4B5563]">
-            Create a project folder in <span className="font-mono text-[#1F2937]">/workspace</span> first, build an app, then start its dev server.
+        <div className="card-subtle px-6 py-12 text-center">
+          <h2 className="text-lg font-semibold text-[#1B1E24]">No projects to preview</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#525866]">
+            Create a project folder in <span className="font-mono text-[#1B1E24]">/workspace</span> first, build an app, then start its dev server.
           </p>
           <button
             type="button"
@@ -453,16 +453,16 @@ export function PreviewView({
           </button>
         </div>
       ) : !isServerRunning ? (
-        <div className="border border-[#E5E7EB] bg-[#F7F7F8] px-6 py-12 text-center">
-          <h2 className="text-lg font-semibold text-[#1F2937]">
+        <div className="card-subtle px-6 py-12 text-center">
+          <h2 className="text-lg font-semibold text-[#1B1E24]">
             Dev server is not running for <span className="font-mono">{selectedProject}</span>
           </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#4B5563]">
-            Start the project dev server to bind it to <span className="font-mono text-[#1F2937]">0.0.0.0</span> inside the sandbox and route it through{' '}
-            <span className="font-mono text-[#1F2937]">{config?.previewHost || 'preview.MYDOMAIN'}</span>.
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#525866]">
+            Start the project dev server to bind it to <span className="font-mono text-[#1B1E24]">0.0.0.0</span> inside the sandbox and route it through{' '}
+            <span className="font-mono text-[#1B1E24]">{config?.previewHost || 'preview.MYDOMAIN'}</span>.
           </p>
           {activeServer?.error && (
-            <p className="mx-auto mt-3 max-w-lg border border-[#D91E2A]/30 bg-white px-4 py-3 text-sm text-[#991B1B]">
+            <p className="mx-auto mt-3 max-w-lg border border-[#D91E2A]/30 bg-[#FCFBF8] px-4 py-3 text-sm text-[#B91C1C]">
               Last error: {activeServer.error}
             </p>
           )}
@@ -470,18 +470,18 @@ export function PreviewView({
       ) : ticketError ? (
         <div role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 p-6">
           <p className="text-sm font-medium text-[#D91E2A]">Preview authentication failed</p>
-          <p className="mt-2 text-sm text-[#991B1B]">{ticketError}</p>
+          <p className="mt-2 text-sm text-[#B91C1C]">{ticketError}</p>
         </div>
       ) : ticketLoading || !iframeUrl ? (
-        <div className="flex h-[480px] items-center justify-center border border-[#E5E7EB] bg-[#F7F7F8] text-sm text-[#4B5563]">
+        <div className="flex h-[480px] items-center justify-center border border-[#E3E0D8] bg-[#F5F3EE] text-sm text-[#525866]">
           Authenticating preview session...
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5C6370]">
             <span>
-              Serving <span className="font-mono text-[#1F2937]">{selectedProject}</span> via{' '}
-              <span className="font-mono text-[#1F2937]">{config?.previewOrigin}</span>
+              Serving <span className="font-mono text-[#1B1E24]">{selectedProject}</span> via{' '}
+              <span className="font-mono text-[#1B1E24]">{config?.previewOrigin}</span>
             </span>
             <span className="font-mono tabular-nums">
               {viewport === 'phone' ? '390px phone viewport' : 'Full desktop viewport'} · Sandbox :
@@ -490,7 +490,7 @@ export function PreviewView({
           </div>
 
           <div
-            className={`border border-[#E5E7EB] bg-[#F7F7F8] ${
+            className={`border border-[#E3E0D8] bg-[#F5F3EE] ${
               viewport === 'phone' ? 'flex justify-center p-4 sm:p-6' : ''
             }`}
           >
@@ -499,9 +499,9 @@ export function PreviewView({
               src={iframeUrl}
               title={`Preview of ${selectedProject}`}
               sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads"
-              className={`bg-white ${
+              className={`bg-[#FCFBF8] ${
                 viewport === 'phone'
-                  ? 'h-[720px] w-[390px] max-w-full border border-[#D1D5DB]'
+                  ? 'h-[720px] w-[390px] max-w-full border border-[#8B877E]'
                   : 'h-[680px] w-full'
               }`}
             />
@@ -511,11 +511,11 @@ export function PreviewView({
 
       {/* Optional inline logs drawer */}
       {logsOpen && selectedProject && (
-        <section className="border border-[#E5E7EB]">
-          <div className="border-b border-[#E5E7EB] bg-[#F7F7F8] px-5 py-3 text-xs font-medium text-[#4B5563]">
-            Dev server logs: <span className="font-mono text-[#1F2937]">{selectedProject}</span>
+        <section className="border border-[#E3E0D8]">
+          <div className="border-b border-[#E3E0D8] bg-[#F5F3EE] px-5 py-3 text-xs font-medium text-[#525866]">
+            Dev server logs: <span className="font-mono text-[#1B1E24]">{selectedProject}</span>
           </div>
-          <div className="max-h-[280px] overflow-auto bg-[#111827] p-4 font-mono text-xs leading-6 text-[#F3F4F6]">
+          <div className="max-h-[280px] overflow-auto bg-[#17191E] p-4 font-mono text-xs leading-6 text-[#F3F4F6]">
             {logs.length === 0 ? (
               <p className="text-[#9CA3AF]">No log output yet.</p>
             ) : (

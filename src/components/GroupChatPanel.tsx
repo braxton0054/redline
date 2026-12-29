@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Square, Trash2 } from 'lucide-react';
+import { Plus, Square, Trash2, UsersRound } from 'lucide-react';
 import { apiRequest, formatRelativeDate } from '../lib/api';
 import type {
   ApiError,
@@ -13,6 +13,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 
 interface GroupChatPanelProps {
   project: string;
+  agySignedIn?: boolean;
   onNavigate: (section: NavSection) => void;
   onUnauthorized: () => void;
   onRunningChange?: (running: boolean) => void;
@@ -39,6 +40,7 @@ function speakerLabel(message: GroupMessage): string {
 
 export function GroupChatPanel({
   project,
+  agySignedIn = true,
   onNavigate,
   onUnauthorized,
   onRunningChange,
@@ -367,6 +369,10 @@ export function GroupChatPanel({
       setFormError('Enter a topic for OpenCode and Antigravity to discuss.');
       return;
     }
+    if (!agySignedIn) {
+      setFormError('Google Antigravity is not connected. Connect Google in Settings first.');
+      return;
+    }
 
     const clampedLimit = Math.max(1, Math.min(maxTurns, Math.floor(Number(turnLimit) || DEFAULT_TURN_LIMIT)));
     setCreating(true);
@@ -467,52 +473,55 @@ export function GroupChatPanel({
       activeSession.status === 'idle' ||
       activeSession.status === 'error');
 
+  const startNewTopic = () => {
+    setActiveSessionId(null);
+    setActiveSession(null);
+    setRunError(null);
+    setFormError(null);
+  };
+
   return (
-    <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
+    <div className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[264px_minmax(0,1fr)]">
       {/* Saved Group Discussions Sidebar */}
-      <aside
-        aria-label="Group discussions"
-        className="border-b border-[#E5E7EB] pb-6 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-6"
-      >
+      <aside aria-label="Group discussions" className="card p-4 lg:self-start">
         <div className="flex items-center justify-between pb-3">
-          <h2 className="text-sm font-semibold text-[#1F2937]">Group history</h2>
-          <span className="text-xs text-[#6B7280] tabular-nums">{sessions.length}</span>
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-[#1B1E24]">
+            <UsersRound className="h-4 w-4 text-[#5C6370]" aria-hidden="true" />
+            Group history
+          </h2>
+          <span className="badge tabular-nums">{sessions.length}</span>
         </div>
 
         <button
           type="button"
           disabled={running}
-          onClick={() => {
-            setActiveSessionId(null);
-            setActiveSession(null);
-            setRunError(null);
-            setFormError(null);
-          }}
-          className="mb-4 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 text-left text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8] disabled:opacity-50"
+          onClick={startNewTopic}
+          className="btn btn-secondary mb-4 w-full justify-start"
         >
+          <Plus className="h-4 w-4" aria-hidden="true" />
           New group topic
         </button>
 
         {sessionsLoading && sessions.length === 0 ? (
-          <div className="space-y-2">
+          <div className="space-y-2" aria-busy="true">
             {[0, 1].map((i) => (
-              <div key={i} className="h-12 bg-[#F3F4F6]" />
+              <div key={i} className="h-14 animate-pulse rounded-lg bg-[#F5F3EE]" />
             ))}
           </div>
         ) : sessionsError ? (
-          <p role="alert" className="text-xs text-[#991B1B]">
+          <p role="alert" className="text-xs text-[#B91C1C]">
             {sessionsError}
           </p>
         ) : sessions.length === 0 ? (
-          <p className="text-xs leading-5 text-[#6B7280]">
-            No group discussions for <span className="font-mono text-[#4B5563]">{project}</span> yet.
+          <p className="text-xs leading-5 text-[#5C6370]">
+            No group discussions for <span className="font-mono text-[#1B1E24]">{project}</span> yet.
           </p>
         ) : (
-          <ul className="divide-y divide-[#E5E7EB]">
+          <ul className="max-h-[420px] space-y-1 overflow-y-auto pr-0.5">
             {sessions.map((item) => {
               const selected = item.id === activeSessionId;
               return (
-                <li key={item.id} className="flex items-stretch">
+                <li key={item.id} className="flex items-center gap-1">
                   <button
                     type="button"
                     disabled={running && !selected}
@@ -520,13 +529,31 @@ export function GroupChatPanel({
                       setActiveSessionId(item.id);
                       setFormError(null);
                     }}
-                    className={`min-h-[48px] flex-1 py-2.5 pr-2 text-left transition-colors disabled:opacity-50 ${
-                      selected ? 'border-l-2 border-[#D91E2A] pl-3' : 'pl-3 hover:bg-[#F7F7F8]'
+                    className={`min-h-[48px] min-w-0 flex-1 rounded-lg px-3 py-2 text-left transition-colors disabled:opacity-50 ${
+                      selected
+                        ? 'bg-[#1B1E24] text-white'
+                        : 'hover:bg-[#F5F3EE]'
                     }`}
                   >
-                    <p className="line-clamp-1 text-sm font-medium text-[#1F2937]">{item.topic}</p>
-                    <p className="mt-0.5 text-xs text-[#6B7280] tabular-nums">
-                      Turn {item.turnsCompleted}/{item.turnLimit} · {STATUS_LABELS[item.status]} ·{' '}
+                    <p
+                      className={`line-clamp-1 text-sm font-medium ${
+                        selected ? 'text-white' : 'text-[#1B1E24]'
+                      }`}
+                    >
+                      {item.topic}
+                    </p>
+                    <p
+                      className={`mt-0.5 text-xs tabular-nums ${
+                        selected ? 'text-[#C7C9D0]' : 'text-[#5C6370]'
+                      }`}
+                    >
+                      Turn {item.turnsCompleted}/{item.turnLimit} · {STATUS_LABELS[item.status]}
+                    </p>
+                    <p
+                      className={`mt-0.5 text-[11px] ${
+                        selected ? 'text-[#C7C9D0]' : 'text-[#5C6370]'
+                      }`}
+                    >
                       {formatRelativeDate(item.updatedAt)}
                     </p>
                   </button>
@@ -538,9 +565,9 @@ export function GroupChatPanel({
                       setDeleteError(null);
                       setDeleteTarget(item);
                     }}
-                    className="flex min-h-[48px] min-w-[48px] items-center justify-center text-[#6B7280] hover:text-[#D91E2A] disabled:opacity-40"
+                    className="icon-button shrink-0 text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-40"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </li>
               );
@@ -550,19 +577,22 @@ export function GroupChatPanel({
       </aside>
 
       {/* Main Group Discussion Pane */}
-      <section className="flex min-h-[420px] flex-col">
+      <section className="card flex min-h-[560px] min-w-0 flex-col p-5 sm:p-6">
         {!activeSessionId ? (
           <form onSubmit={handleCreateAndStart} className="max-w-2xl space-y-6">
             <div>
-              <h2 className="text-lg font-semibold text-[#1F2937]">Start a group discussion</h2>
-              <p className="mt-1.5 text-sm leading-6 text-[#4B5563]">
-                OpenCode and Antigravity reply in turn on <span className="font-mono text-[#1F2937]">{project}</span>.
+              <p className="eyebrow">New discussion</p>
+              <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#1B1E24]">
+                Start a group discussion
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-[#525866]">
+                OpenCode and Antigravity reply in turn on <span className="font-mono text-[#1B1E24]">{project}</span>.
                 Each agent receives the topic plus every new reply from the other agent and your moderator notes.
               </p>
             </div>
 
             <div>
-              <label htmlFor="group-topic" className="block text-sm font-medium text-[#1F2937]">
+              <label htmlFor="group-topic" className="label">
                 Topic
               </label>
               <textarea
@@ -571,14 +601,14 @@ export function GroupChatPanel({
                 value={topic}
                 onChange={(event) => setTopic(event.target.value)}
                 placeholder="Describe the design question, bug, or architecture decision for both agents to work through."
-                className="mt-2 w-full border border-[#D1D5DB] bg-white px-4 py-3 text-sm leading-6 text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                className="field mt-2"
               />
             </div>
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
-                <label htmlFor="group-turn-limit" className="block text-sm font-medium text-[#1F2937]">
-                  Turn limit (max {maxTurns})
+                <label htmlFor="group-turn-limit" className="label">
+                  Turn limit <span className="font-normal text-[#5C6370]">(max {maxTurns})</span>
                 </label>
                 <input
                   id="group-turn-limit"
@@ -592,50 +622,51 @@ export function GroupChatPanel({
                       setTurnLimit(Math.max(1, Math.min(maxTurns, Math.floor(parsed))));
                     }
                   }}
-                  className="mt-2 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 text-sm text-[#1F2937] tabular-nums focus:border-[#D91E2A] focus:outline-none"
+                  className="field mt-2 tabular-nums"
                 />
-                <p className="mt-1 text-xs text-[#6B7280]">Default is 6 turns (3 rounds of both agents).</p>
+                <p className="mt-2 text-xs leading-5 text-[#5C6370]">Default is 6 turns (3 rounds of both agents).</p>
               </div>
             </div>
 
-            <div className="space-y-3 border-t border-[#E5E7EB] pt-5">
-              <label className="flex min-h-[48px] cursor-pointer items-start gap-3">
+            <div className="space-y-3 border-t border-[#E3E0D8] pt-5">
+              <label className="card-subtle flex min-h-[48px] cursor-pointer items-start gap-3 p-4">
                 <input
                   type="checkbox"
                   checked={moderatorMode}
                   onChange={(event) => setModeratorMode(event.target.checked)}
-                  className="mt-1 h-5 w-5 accent-[#D91E2A]"
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[#D91E2A]"
                 />
                 <span>
-                  <span className="block text-sm font-medium text-[#1F2937]">Moderator mode</span>
-                  <span className="block text-xs leading-5 text-[#4B5563]">
+                  <span className="block text-sm font-medium text-[#1B1E24]">Moderator mode</span>
+                  <span className="mt-0.5 block text-xs leading-5 text-[#525866]">
                     Pause after each round (every 2 agent turns) so you can add a message before continuing.
                   </span>
                 </span>
               </label>
 
-              <label className="flex min-h-[48px] cursor-pointer items-start gap-3">
+              <label className="card-subtle flex min-h-[48px] cursor-pointer items-start gap-3 p-4">
                 <input
                   type="checkbox"
                   checked={allowEditing}
                   onChange={(event) => setAllowEditing(event.target.checked)}
-                  className="mt-1 h-5 w-5 accent-[#D91E2A]"
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[#D91E2A]"
                 />
                 <span>
-                  <span className="block text-sm font-medium text-[#1F2937]">
+                  <span className="block text-sm font-medium text-[#1B1E24]">
                     Allow file editing in separate worktrees
                   </span>
-                  <span className="block text-xs leading-5 text-[#4B5563]">
-                    Off by default (strictly read-only). When enabled, requires a git repository with at least one commit
-                    and keeps OpenCode on <span className="font-mono text-[#1F2937]">agent/opencode</span> and Antigravity
-                    on <span className="font-mono text-[#1F2937]">agent/agy</span>. They never edit the same worktree.
+                  <span className="mt-0.5 block text-xs leading-5 text-[#525866]">
+                    Off by default (strictly read-only). When enabled, Redline prepares git and an initial snapshot if
+                    needed, then keeps OpenCode on <span className="font-mono text-[#1B1E24]">agent/opencode</span> and
+                    Antigravity on <span className="font-mono text-[#1B1E24]">agent/agy</span>. They never edit the same
+                    worktree.
                   </span>
                 </span>
               </label>
             </div>
 
             {formError && (
-              <p role="alert" className="border border-[#D91E2A]/30 bg-white px-4 py-3 text-sm text-[#991B1B]">
+              <p role="alert" className="alert-error">
                 {formError}
               </p>
             )}
@@ -643,40 +674,47 @@ export function GroupChatPanel({
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="submit"
-                disabled={creating || running}
-                className="min-h-[48px] whitespace-nowrap bg-[#D91E2A] px-6 text-sm font-medium text-white transition-colors hover:bg-[#B91721] disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={creating || running || !agySignedIn}
+                className="btn btn-primary"
               >
-                {creating ? 'Starting...' : 'Start discussion'}
+                {creating ? 'Starting discussion...' : 'Start discussion'}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('settings')}
-                className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+                className="btn btn-secondary"
               >
                 Check agent logins
               </button>
             </div>
           </form>
         ) : sessionLoading && !activeSession ? (
-          <div className="py-12 text-sm text-[#4B5563]">Loading discussion...</div>
+          <div className="space-y-4" aria-busy="true">
+            <div className="h-16 w-2/3 animate-pulse rounded-lg bg-[#F5F3EE]" />
+            <div className="h-28 w-full animate-pulse rounded-lg bg-[#F5F3EE]" />
+            <div className="h-28 w-full animate-pulse rounded-lg bg-[#F5F3EE]" />
+          </div>
         ) : !activeSession ? (
-          <div className="border border-[#E5E7EB] bg-[#F7F7F8] p-6 text-sm text-[#4B5563]">
+          <div className="card-subtle p-6 text-sm text-[#525866]">
             Select a group discussion or start a new topic.
           </div>
         ) : (
           <div className="flex flex-1 flex-col">
             {/* Active Discussion Header */}
-            <div className="flex flex-col gap-3 border-b border-[#E5E7EB] pb-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-3 border-b border-[#E3E0D8] pb-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#4B5563] tabular-nums">
-                  Turn {activeSession.turnsCompleted} / {activeSession.turnLimit} ·{' '}
-                  {STATUS_LABELS[activeSession.status]} ·{' '}
-                  {activeSession.allowEditing ? 'Editing (separate worktrees)' : 'Read-only'}
-                  {activeSession.moderatorMode ? ' · Moderator pause on' : ''}
+                <p className="eyebrow tabular-nums">
+                  Turn {activeSession.turnsCompleted} / {activeSession.turnLimit} · {STATUS_LABELS[activeSession.status]}
                 </p>
-                <h2 className="mt-1 break-words text-base font-semibold text-[#1F2937]">
+                <h2 className="mt-1.5 break-words text-xl font-semibold tracking-[-0.02em] text-[#1B1E24]">
                   {activeSession.topic}
                 </h2>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  <span className="badge">
+                    {activeSession.allowEditing ? 'Editing · separate worktrees' : 'Read-only'}
+                  </span>
+                  {activeSession.moderatorMode && <span className="badge">Moderator pause on</span>}
+                </div>
               </div>
 
               <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -684,37 +722,41 @@ export function GroupChatPanel({
                   <button
                     type="button"
                     onClick={() => void handleStop()}
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border border-[#D91E2A] bg-white px-5 text-sm font-medium text-[#D91E2A] hover:bg-[#D91E2A]/5"
+                    className="btn btn-danger"
                   >
-                    <Square className="h-4 w-4" />
-                    Stop
+                    <Square className="h-4 w-4" aria-hidden="true" />
+                    Stop discussion
                   </button>
                 )}
               </div>
             </div>
 
             {/* Messages Feed */}
-            <div className="flex-1 space-y-4 overflow-y-auto py-5">
+            <div className="flex-1 space-y-3 overflow-y-auto py-5">
               {activeSession.messages.map((message) => {
                 const isUser = message.speaker === 'user';
                 const isOpenCode = message.speaker === 'opencode';
-                const accentClass = isUser
-                  ? 'border-[#1F2937]'
+                const stripeClass = isUser
+                  ? 'bg-[#1B1E24]'
                   : isOpenCode
-                    ? 'border-[#D91E2A]'
-                    : 'border-[#4B5563]';
+                    ? 'bg-[#D91E2A]'
+                    : 'bg-[#B45309]';
 
                 return (
                   <article
                     key={message.id}
-                    className={`border-l-2 ${accentClass} bg-[#F7F7F8] px-4 py-3`}
+                    className="relative overflow-hidden rounded-xl border border-[#E3E0D8] bg-[#FCFBF8] px-4 py-3.5 pl-5"
                   >
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-y-0 left-0 w-1 ${stripeClass}`}
+                    />
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-[#1F2937]">
+                      <span className="font-semibold text-[#1B1E24]">
                         {speakerLabel(message)}
                         {message.turnNumber ? ` · Turn ${message.turnNumber}` : ''}
                       </span>
-                      <span className="font-mono text-[#6B7280]">
+                      <span className="font-mono text-[#5C6370]">
                         {message.worktreeBranch ? `branch: ${message.worktreeBranch}` : ''}
                         {message.status === 'streaming'
                           ? ' · Replying...'
@@ -727,15 +769,18 @@ export function GroupChatPanel({
                     </div>
 
                     {message.text ? (
-                      <div className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#1F2937]">
+                      <div className="mt-2 whitespace-pre-wrap break-words text-sm leading-7 text-[#1B1E24]">
                         {message.text}
                       </div>
                     ) : message.status === 'streaming' ? (
-                      <p className="mt-2 text-sm text-[#6B7280]">Waiting for reply...</p>
+                      <p className="mt-2 flex items-center gap-2 text-sm text-[#5C6370]">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#D91E2A]" aria-hidden="true" />
+                        Waiting for reply...
+                      </p>
                     ) : null}
 
                     {message.error && (
-                      <p role="alert" className="mt-2 text-xs font-medium text-[#991B1B]">
+                      <p role="alert" className="alert-error mt-3 text-xs">
                         {message.error}
                       </p>
                     )}
@@ -747,28 +792,27 @@ export function GroupChatPanel({
 
             {/* Error Banner */}
             {runError && (
-              <div
-                role="alert"
-                className="mb-4 border border-[#D91E2A]/30 bg-white px-4 py-3 text-sm text-[#991B1B]"
-              >
-                <p className="font-medium">Discussion halted</p>
-                <p className="mt-1 text-[#4B5563]">{runError}</p>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('settings')}
-                  className="mt-3 min-h-[48px] border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
-                >
-                  Open Settings
-                </button>
+              <div role="alert" className="alert-error mb-4">
+                <p className="font-semibold">Discussion halted</p>
+                <p className="mt-1">{runError}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('settings')}
+                    className="btn btn-secondary min-h-[44px] px-4"
+                  >
+                    Open Settings
+                  </button>
+                </div>
               </div>
             )}
 
             {/* Moderator Pause / Resume Composer */}
             {canContinue && (
-              <div className="border-t border-[#E5E7EB] pt-4">
-                <label htmlFor="moderator-input" className="block text-sm font-medium text-[#1F2937]">
+              <div className="card-subtle p-4">
+                <label htmlFor="moderator-input" className="label">
                   {activeSession.status === 'paused'
-                    ? 'Round complete — add a moderator message (optional)'
+                    ? 'Round complete · add a moderator message (optional)'
                     : 'Add a moderator message before resuming (optional)'}
                 </label>
                 <textarea
@@ -777,35 +821,27 @@ export function GroupChatPanel({
                   value={moderatorDraft}
                   onChange={(event) => setModeratorDraft(event.target.value)}
                   placeholder="Steer the discussion, resolve a disagreement, or leave blank to continue."
-                  className="mt-2 w-full border border-[#D1D5DB] bg-white px-4 py-3 text-sm leading-6 text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                  className="field mt-2"
                 />
                 <div className="mt-3 flex flex-wrap gap-3">
                   {moderatorDraft.trim() ? (
                     <button
                       type="button"
                       onClick={() => handleContinue(true)}
-                      className="min-h-[48px] whitespace-nowrap bg-[#D91E2A] px-6 text-sm font-medium text-white hover:bg-[#B91721]"
+                      className="btn btn-primary"
                     >
-                      Send &amp; continue
+                      Send and continue
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => handleContinue(false)}
-                      className="min-h-[48px] whitespace-nowrap bg-[#D91E2A] px-6 text-sm font-medium text-white hover:bg-[#B91721]"
+                      className="btn btn-primary"
                     >
                       Continue discussion
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveSessionId(null);
-                      setActiveSession(null);
-                      setRunError(null);
-                    }}
-                    className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
-                  >
+                  <button type="button" onClick={startNewTopic} className="btn btn-secondary">
                     New topic
                   </button>
                 </div>
@@ -813,19 +849,11 @@ export function GroupChatPanel({
             )}
 
             {activeSession.status === 'completed' && !running && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] pt-4">
-                <p className="text-sm text-[#4B5563]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E3E0D8] pt-4">
+                <p className="text-sm text-[#525866]">
                   Reached the turn limit ({activeSession.turnsCompleted} / {activeSession.turnLimit}).
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSessionId(null);
-                    setActiveSession(null);
-                    setRunError(null);
-                  }}
-                  className="min-h-[48px] whitespace-nowrap bg-[#D91E2A] px-6 text-sm font-medium text-white hover:bg-[#B91721]"
-                >
+                <button type="button" onClick={startNewTopic} className="btn btn-primary">
                   New topic
                 </button>
               </div>

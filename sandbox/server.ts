@@ -1105,13 +1105,14 @@ async function getAgyStatus() {
 }
 
 function stopAgyLoginProcess(): void {
-  if (agyLogin.proc) {
+  const proc = agyLogin.proc;
+  agyLogin.proc = null;
+  if (proc) {
     try {
-      agyLogin.proc.kill('SIGTERM');
+      proc.kill('SIGTERM');
     } catch {
       // Ignore
     }
-    agyLogin.proc = null;
   }
 }
 
@@ -1317,6 +1318,49 @@ async function ensureLocalGitIdentity(dir: string): Promise<void> {
   if (!emailRes.ok || !emailRes.stdout.trim()) {
     await runCommand('git', ['config', 'user.email', 'redline@localhost'], { cwd: dir, timeoutMs: 4000 });
   }
+}
+
+// Make a project git-ready for isolated agent worktrees. Existing files are captured in an
+// initial snapshot commit when needed so Group editing works without a manual git setup step.
+async function ensureProjectGitSnapshot(project: string): Promise<{ ok: boolean; error?: string }> {
+  const mainDir = resolveSafeProjectDir(project);
+  if (!mainDir) return { ok: false, error: 'Invalid project name.' };
+
+  if (!(await isGitRepo(mainDir))) {
+    const initRes = await runCommand('git', ['init', '-b', 'main'], { cwd: mainDir, timeoutMs: 8000 });
+    if (!initRes.ok) {
+      const fallback = await runCommand('git', ['init'], { cwd: mainDir, timeoutMs: 8000 });
+      if (!fallback.ok) {
+        return {
+          ok: false,
+          error: (fallback.stderr || fallback.stdout || 'git init failed.').trim().slice(0, 260),
+        };
+      }
+    }
+  }
+
+  if (!(await repoHasCommits(mainDir))) {
+    await ensureLocalGitIdentity(mainDir);
+    const addRes = await runCommand('git', ['add', '-A'], { cwd: mainDir, timeoutMs: 15000 });
+    if (!addRes.ok) {
+      return {
+        ok: false,
+        error: (addRes.stderr || addRes.stdout || 'Could not stage initial project files.').trim().slice(0, 260),
+      };
+    }
+    const commitRes = await runCommand('git', ['commit', '--allow-empty', '-m', 'Initial snapshot'], {
+      cwd: mainDir,
+      timeoutMs: 15000,
+    });
+    if (!commitRes.ok) {
+      return {
+        ok: false,
+        error: (commitRes.stderr || commitRes.stdout || 'Could not create initial project commit.').trim().slice(0, 260),
+      };
+    }
+  }
+
+  return { ok: true };
 }
 
 async function ensureAgentWorktree(
@@ -2112,6 +2156,7 @@ app.post('/internal/agy/login/start', async (_req: Request, res: Response) => {
   agyLogin.proc = proc;
 
   const onChunk = (chunk: Buffer) => {
+    if (agyLogin.proc !== proc) return;
     const text = stripAnsi(chunk.toString('utf8'));
     agyLogin.outputBuffer = (agyLogin.outputBuffer + text).slice(-8000);
     if (!agyLogin.authUrl) {
@@ -2129,17 +2174,17 @@ app.post('/internal/agy/login/start', async (_req: Request, res: Response) => {
   proc.stderr?.on('data', onChunk);
 
   proc.on('error', (err) => {
-    if (agyLogin.proc === proc) {
-      agyLogin.proc = null;
-    }
+    // Ignore errors from a previous login process that was already replaced or cancelled.
+    if (agyLogin.proc !== proc) return;
+    agyLogin.proc = null;
     agyLogin.status = 'error';
     agyLogin.error = err.message.slice(0, 200);
   });
 
   proc.on('exit', async (code) => {
-    if (agyLogin.proc === proc) {
-      agyLogin.proc = null;
-    }
+    // Ignore exits from a stale process so cancelling/restarting login never corrupts the active flow.
+    if (agyLogin.proc !== proc) return;
+    agyLogin.proc = null;
     if (agyLogin.status === 'verifying' || code === 0) {
       const check = await runCommand('agy', ['login', '--status'], 5000);
       if (check.ok) {
@@ -2162,7 +2207,7 @@ app.post('/internal/agy/login/start', async (_req: Request, res: Response) => {
 
   // Wait up to 8s for agy login --no-browser to print the OAuth URL.
   const deadline = Date.now() + 8000;
-  while (Date.now() < deadline && !agyLogin.authUrl && agyLogin.proc) {
+  while (Date.now() < deadline && !agyLogin.authUrl && agyLogin.proc === proc) {
     await new Promise((r) => setTimeout(r, 200));
   }
 
@@ -2176,8 +2221,12 @@ app.post('/internal/agy/login/start', async (_req: Request, res: Response) => {
 
 app.post('/internal/agy/login/code', async (req: Request, res: Response) => {
   const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
-  if (!code || code.length > 512 || /[\r\n\0]/.test(code)) {
-    res.status(400).json({ code: 'INVALID_AUTH_CODE', error: 'Paste the single-line authorization code from Google.' });
+  // Accept either the short code or the full antigravity.google callback URL (which can be long).
+  if (!code || code.length > 4096 || /[\r\n\0]/.test(code)) {
+    res.status(400).json({
+      code: 'INVALID_AUTH_CODE',
+      error: 'Paste the single-line authorization code or callback URL from Google.',
+    });
     return;
   }
   const activeProc = agyLogin.proc;
@@ -2277,6 +2326,15 @@ app.post('/internal/agy/prompt', async (req: Request, res: Response) => {
   const cli = await detectBinaryVersion('agy');
   if (!cli.installed) {
     res.status(503).json({ code: 'AGY_NOT_INSTALLED', error: 'agy binary is not installed in redline-sandbox.' });
+    return;
+  }
+
+  const agyAuth = await getAgyStatus();
+  if (!agyAuth.signedIn) {
+    res.status(401).json({
+      code: 'AGY_SIGNED_OUT',
+      error: 'Antigravity is not signed in. Open Settings and connect your Google account first.',
+    });
     return;
   }
 
@@ -5006,13 +5064,19 @@ app.post('/internal/group/turn', async (req: Request, res: Response) => {
   let turnCwd = mainDir;
   let worktreeBranch: string | null = null;
   if (allowEditing) {
+    const snapshot = await ensureProjectGitSnapshot(project);
+    if (!snapshot.ok) {
+      res.status(400).json({
+        code: 'WORKTREE_REQUIRED',
+        error: snapshot.error || 'Could not prepare git worktrees for editing.',
+      });
+      return;
+    }
     const ensured = await ensureAgentWorktree(project, agent);
     if (!ensured.ok) {
       res.status(400).json({
         code: 'WORKTREE_REQUIRED',
-        error:
-          ensured.error ||
-          'File editing in Group mode requires a git repository with at least one commit so each agent uses its own worktree.',
+        error: ensured.error || 'Could not create isolated agent worktrees.',
       });
       return;
     }
@@ -5411,6 +5475,10 @@ app.use('/internal', (_req: Request, res: Response) => {
 const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`[redline-sandbox] internal API listening on 0.0.0.0:${PORT}`);
   void startOpenCodeServer();
+  // Make git use the gh credential helper automatically when a GitHub token is provided via env.
+  if ((process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '').trim()) {
+    void runCommand('gh', ['auth', 'setup-git'], { timeoutMs: 6000 });
+  }
 });
 
 // WebSocket / Upgrade proxy for project dev server HMR (protected by X-Sandbox-Secret).

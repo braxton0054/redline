@@ -258,19 +258,19 @@ export function ProjectsView({
   );
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-5 border-b border-[#E5E7EB] pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1F2937] sm:text-3xl">
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="eyebrow">Workspace folders</p>
+          <h1 className="mt-1.5 text-[28px] font-semibold leading-tight tracking-[-0.03em] text-[#1B1E24] sm:text-[32px]">
             Projects
           </h1>
-          <p className="mt-1 text-sm text-[#4B5563]">
-            Folders inside{' '}
-            <span className="font-mono text-[#1F2937]">{workspacePath || '/workspace'}</span>
+          <p className="mt-1.5 text-sm leading-6 text-[#525866]">
+            Folders inside <span className="font-mono text-[#1B1E24]">{workspacePath || '/workspace'}</span>
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => {
@@ -278,90 +278,101 @@ export function ProjectsView({
               void loadServers();
             }}
             disabled={loading || serversLoading}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8] disabled:opacity-50"
+            className="btn btn-secondary"
           >
-            <RefreshCw className={`h-4 w-4 ${loading || serversLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 ${loading || serversLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
             Refresh
           </button>
           <button
             type="button"
             onClick={onOpenNewProject}
             disabled={Boolean(error)}
-            className="min-h-[48px] whitespace-nowrap bg-[#D91E2A] px-5 text-sm font-medium text-white transition-colors hover:bg-[#B91721] disabled:cursor-not-allowed disabled:opacity-45"
+            className="btn btn-primary"
           >
             New project
           </button>
         </div>
-      </div>
+      </header>
 
       {actionError && (
-        <div role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-5 py-4 text-sm text-[#991B1B]">
+        <div role="alert" className="alert-error">
           {actionError}
         </div>
       )}
 
       {/* Running Dev Servers */}
-      <section aria-labelledby="running-servers-heading" className="space-y-4">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-          <h2 id="running-servers-heading" className="text-lg font-semibold text-[#1F2937]">
-            Running dev servers
-          </h2>
+      <section aria-labelledby="running-servers-heading" className="card space-y-4 p-5 sm:p-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="running-servers-heading" className="text-base font-semibold text-[#1B1E24]">
+              Running dev servers
+            </h2>
+            <p className="mt-1 text-sm text-[#525866]">
+              Internal-only servers let you preview an app without exposing it on the VPS IP.
+            </p>
+          </div>
           {allowedHosts.length > 0 && (
-            <p className="text-xs text-[#6B7280]">
-              Allowed hosts: <span className="font-mono text-[#4B5563]">{allowedHosts.join(', ')}</span>
+            <p className="text-xs text-[#5C6370]">
+              Allowed hosts: <span className="font-mono text-[#525866]">{allowedHosts.join(', ')}</span>
             </p>
           )}
         </div>
 
         {serversError ? (
-          <div role="alert" className="border border-[#D91E2A]/30 bg-white px-5 py-4 text-sm text-[#4B5563]">
+          <div role="alert" className="alert-error">
             {serversError}
           </div>
         ) : runningServers.length === 0 ? (
-          <div className="border border-[#E5E7EB] bg-[#F7F7F8] px-5 py-5 text-sm text-[#4B5563]">
-            No dev servers running. Start a project below to bind it to{' '}
-            <span className="font-mono text-[#1F2937]">0.0.0.0</span> inside the sandbox only (never exposed on the VPS IP).
+          <div className="card-subtle flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm leading-6 text-[#525866]">
+              No dev servers running. Start a project below to bind it to{' '}
+              <span className="font-mono text-[#1B1E24]">0.0.0.0</span> inside the sandbox only.
+            </p>
           </div>
         ) : (
-          <div className="overflow-x-auto border border-[#E5E7EB]">
-            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+          <div className="overflow-x-auto rounded-xl border border-[#E3E0D8]">
+            <table className="w-full min-w-[680px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-[#E5E7EB] bg-[#F7F7F8] text-xs font-medium text-[#4B5563]">
-                  <th className="px-5 py-3">Project</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3">Internal bind</th>
-                  <th className="px-5 py-3">Framework</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
+                <tr className="border-b border-[#E3E0D8] bg-[#F5F3EE] text-xs font-medium text-[#525866]">
+                  <th className="px-4 py-3">Project</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Internal bind</th>
+                  <th className="px-4 py-3">Framework</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB]">
+              <tbody className="divide-y divide-[#E3E0D8]">
                 {runningServers.map((srv) => {
                   const isBusy = busyProject === srv.project;
                   return (
-                    <tr key={srv.project} className="bg-white">
-                      <td className="px-5 py-4 font-mono text-sm font-medium text-[#1F2937]">
+                    <tr key={srv.project} className="bg-[#FCFBF8]">
+                      <td className="px-4 py-3.5 font-mono text-sm font-medium text-[#1B1E24]">
                         {srv.project}
                       </td>
-                      <td className="px-5 py-4 text-[#1F2937]">{STATUS_LABELS[srv.status]}</td>
-                      <td className="px-5 py-4 font-mono text-xs text-[#4B5563] tabular-nums">
+                      <td className="px-4 py-3.5">
+                        <span className={`badge ${srv.status === 'error' ? 'badge-error' : 'badge-success'}`}>
+                          {STATUS_LABELS[srv.status]}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 font-mono text-xs text-[#525866] tabular-nums">
                         0.0.0.0:{srv.port}
                       </td>
-                      <td className="px-5 py-4 font-mono text-xs text-[#4B5563]">
+                      <td className="px-4 py-3.5 font-mono text-xs text-[#525866]">
                         {srv.detectedFramework}
                       </td>
-                      <td className="px-5 py-4">
+                      <td className="px-4 py-3.5">
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => onOpenPreview(srv.project)}
-                            className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8]"
+                            className="btn btn-secondary min-h-[44px] px-3.5"
                           >
                             Preview
                           </button>
                           <button
                             type="button"
                             onClick={() => setLogProject(srv.project)}
-                            className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8]"
+                            className="btn btn-secondary min-h-[44px] px-3.5"
                           >
                             Logs
                           </button>
@@ -369,7 +380,7 @@ export function ProjectsView({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleStopServer(srv.project)}
-                            className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-white px-4 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5 disabled:opacity-50"
+                            className="btn btn-danger min-h-[44px] px-3.5"
                           >
                             {isBusy ? 'Stopping...' : 'Stop'}
                           </button>
@@ -386,136 +397,142 @@ export function ProjectsView({
 
       {/* All Projects */}
       <section aria-labelledby="all-projects-heading" className="space-y-4">
-        <h2 id="all-projects-heading" className="text-lg font-semibold text-[#1F2937]">
-          Project folders
-        </h2>
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="all-projects-heading" className="text-base font-semibold text-[#1B1E24]">
+            Project folders
+          </h2>
+          <span className="badge tabular-nums">{projects.length} folders</span>
+        </div>
 
         {loading && projects.length === 0 ? (
           <div className="space-y-3" aria-busy="true" aria-label="Loading projects">
             {[0, 1, 2].map((index) => (
-              <div key={index} className="h-16 animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
+              <div key={index} className="h-16 animate-pulse rounded-xl border border-[#E3E0D8] bg-[#F5F3EE]" />
             ))}
           </div>
         ) : error ? (
-          <div role="alert" className="border border-[#D91E2A]/30 bg-white p-6 sm:p-8">
-            <p className="text-sm font-medium text-[#D91E2A]">Unable to load projects</p>
-            <p className="mt-2 text-sm leading-6 text-[#4B5563]">{error.error}</p>
+          <div role="alert" className="card p-6 sm:p-8">
+            <span className="badge badge-error">Unable to load projects</span>
+            <p className="mt-3 text-sm leading-6 text-[#525866]">{error.error}</p>
           </div>
         ) : projects.length === 0 ? (
-          <div className="border border-[#E5E7EB] bg-[#F7F7F8] px-6 py-12 text-center">
-            <h3 className="text-lg font-semibold text-[#1F2937]">No project folders found</h3>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#4B5563]">
-              Create a project folder in <span className="font-mono text-[#1F2937]">/workspace</span> to keep code, chat sessions, and dev servers isolated.
+          <div className="card flex flex-col items-center px-6 py-12 text-center">
+            <h3 className="text-lg font-semibold tracking-[-0.02em] text-[#1B1E24]">No project folders found</h3>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#525866]">
+              Create a project folder in <span className="font-mono text-[#1B1E24]">/workspace</span> to keep code, chat sessions, and dev servers isolated.
             </p>
+            <button type="button" onClick={onOpenNewProject} className="btn btn-primary mt-6">
+              New project
+            </button>
           </div>
         ) : (
-          <div className="overflow-x-auto border border-[#E5E7EB]">
-            <table className="w-full min-w-[780px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-[#E5E7EB] bg-[#F7F7F8] text-xs font-medium text-[#4B5563]">
-                  <th className="px-5 py-3">Folder</th>
-                  <th className="px-5 py-3">Items</th>
-                  <th className="px-5 py-3">Dev server</th>
-                  <th className="px-5 py-3">Modified</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5E7EB]">
-                {projects.map((project) => {
-                  const srv = serverByProject.get(project.name);
-                  const isRunning = srv && (srv.status === 'running' || srv.status === 'starting');
-                  const isBusy = busyProject === project.name;
-                  return (
-                    <tr key={project.name} className="bg-white">
-                      <td className="px-5 py-4">
-                        <div className="font-mono text-sm font-medium text-[#1F2937]">
-                          {project.name}
-                        </div>
-                        <div className="mt-0.5 font-mono text-xs text-[#6B7280]">{project.path}</div>
-                      </td>
-                      <td className="px-5 py-4 text-[#4B5563] tabular-nums">{project.entryCount}</td>
-                      <td className="px-5 py-4">
-                        {srv ? (
-                          <div>
-                            <div
-                              className={`text-sm font-medium ${
-                                srv.status === 'error' ? 'text-[#D91E2A]' : 'text-[#1F2937]'
-                              }`}
-                            >
-                              {STATUS_LABELS[srv.status]}
-                            </div>
-                            <div className="mt-0.5 font-mono text-xs text-[#6B7280] tabular-nums">
-                              {isRunning ? `:${srv.port}` : srv.error ? 'Check logs' : `Last :${srv.port}`}
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-sm text-[#6B7280]">Stopped</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-4 text-[#4B5563] tabular-nums">
-                        {formatRelativeDate(project.modifiedAt)}
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => onOpenProject(project.name)}
-                            className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8]"
-                          >
-                            Open
-                          </button>
-                          {isRunning ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => onOpenPreview(project.name)}
-                                className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8]"
+          <div className="card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#E3E0D8] bg-[#F5F3EE] text-xs font-medium text-[#525866]">
+                    <th className="px-5 py-3">Folder</th>
+                    <th className="px-5 py-3">Items</th>
+                    <th className="px-5 py-3">Dev server</th>
+                    <th className="px-5 py-3">Modified</th>
+                    <th className="px-5 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E3E0D8]">
+                  {projects.map((project) => {
+                    const srv = serverByProject.get(project.name);
+                    const isRunning = srv && (srv.status === 'running' || srv.status === 'starting');
+                    const isBusy = busyProject === project.name;
+                    return (
+                      <tr key={project.name} className="bg-[#FCFBF8] transition-colors hover:bg-[#FAF8F4]">
+                        <td className="px-5 py-4">
+                          <div className="font-mono text-sm font-medium text-[#1B1E24]">{project.name}</div>
+                          <div className="mt-0.5 font-mono text-xs text-[#5C6370]">{project.path}</div>
+                        </td>
+                        <td className="px-5 py-4 text-[#525866] tabular-nums">{project.entryCount}</td>
+                        <td className="px-5 py-4">
+                          {srv ? (
+                            <div>
+                              <div
+                                className={`text-sm font-medium ${
+                                  srv.status === 'error' ? 'text-[#B91C1C]' : 'text-[#1B1E24]'
+                                }`}
                               >
-                                Preview
-                              </button>
+                                {STATUS_LABELS[srv.status]}
+                              </div>
+                              <div className="mt-0.5 font-mono text-xs text-[#5C6370] tabular-nums">
+                                {isRunning ? `:${srv.port}` : srv.error ? 'Check logs' : `Last :${srv.port}`}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-sm text-[#5C6370]">Stopped</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-4 text-[#525866] tabular-nums">
+                          {formatRelativeDate(project.modifiedAt)}
+                        </td>
+                        <td className="px-5 py-4">
+                          <div className="flex flex-wrap justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onOpenProject(project.name)}
+                              className="btn btn-secondary min-h-[44px] px-3.5"
+                            >
+                              Open
+                            </button>
+                            {isRunning ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenPreview(project.name)}
+                                  className="btn btn-secondary min-h-[44px] px-3.5"
+                                >
+                                  Preview
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => void handleStopServer(project.name)}
+                                  className="btn btn-danger min-h-[44px] px-3.5"
+                                >
+                                  {isBusy ? 'Stopping...' : 'Stop'}
+                                </button>
+                              </>
+                            ) : (
                               <button
                                 type="button"
                                 disabled={isBusy}
-                                onClick={() => void handleStopServer(project.name)}
-                                className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-white px-4 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5 disabled:opacity-50"
+                                onClick={() => void handleStartServer(project.name)}
+                                className="btn btn-secondary min-h-[44px] px-3.5"
                               >
-                                {isBusy ? 'Stopping...' : 'Stop'}
+                                {isBusy ? 'Starting...' : 'Start'}
                               </button>
-                            </>
-                          ) : (
+                            )}
                             <button
                               type="button"
-                              disabled={isBusy}
-                              onClick={() => void handleStartServer(project.name)}
-                              className="min-h-[48px] whitespace-nowrap border border-[#1F2937] bg-white px-4 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8] disabled:opacity-50"
+                              onClick={() => setLogProject(project.name)}
+                              className="btn btn-secondary min-h-[44px] px-3.5"
                             >
-                              {isBusy ? 'Starting...' : 'Start'}
+                              Logs
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setLogProject(project.name)}
-                            className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8]"
-                          >
-                            Logs
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDeleteError(null);
-                              setDeleteTarget(project);
-                            }}
-                            className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-white px-4 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(project);
+                              }}
+                              className="btn btn-danger min-h-[44px] px-3.5"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </section>
@@ -523,24 +540,25 @@ export function ProjectsView({
       {/* Logs & Command Modal */}
       {logProject && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2937]/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191E]/50 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby={logTitleId}
           onClick={() => setLogProject(null)}
         >
           <div
-            className="flex max-h-[88vh] w-full max-w-3xl flex-col border border-[#E5E7EB] bg-white"
+            className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#E3E0D8] bg-[#FCFBF8] shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-[#E5E7EB] px-6 py-4">
-              <div>
-                <h2 id={logTitleId} className="text-lg font-semibold text-[#1F2937]">
-                  Dev server logs: <span className="font-mono">{logProject}</span>
+            <div className="flex items-start justify-between gap-4 border-b border-[#E3E0D8] px-5 py-4 sm:px-6">
+              <div className="min-w-0">
+                <p className="eyebrow">Dev server</p>
+                <h2 id={logTitleId} className="mt-0.5 truncate text-lg font-semibold tracking-[-0.02em] text-[#1B1E24]">
+                  Logs for <span className="font-mono">{logProject}</span>
                 </h2>
-                <p className="mt-1 text-xs text-[#6B7280]">
+                <p className="mt-1 text-xs text-[#5C6370]">
                   Status:{' '}
-                  <span className="font-medium text-[#1F2937]">
+                  <span className="font-medium text-[#1B1E24]">
                     {logServer ? STATUS_LABELS[logServer.status] : 'Stopped'}
                   </span>
                   {logServer ? ` · 0.0.0.0:${logServer.port}` : ''}
@@ -551,7 +569,7 @@ export function ProjectsView({
                 type="button"
                 onClick={() => setLogProject(null)}
                 aria-label="Close logs dialog"
-                className="-mr-2 -mt-1 flex min-h-[48px] min-w-[48px] items-center justify-center text-[#4B5563] hover:text-[#1F2937]"
+                className="icon-button -mr-2 -mt-1"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -559,11 +577,11 @@ export function ProjectsView({
 
             <form
               onSubmit={handleCustomStartSubmit}
-              className="flex flex-col gap-3 border-b border-[#E5E7EB] bg-[#F7F7F8] px-6 py-4 sm:flex-row sm:items-end"
+              className="flex flex-col gap-3 border-b border-[#E3E0D8] bg-[#F5F3EE] px-5 py-4 sm:flex-row sm:items-end sm:px-6"
             >
               <div className="flex-1">
-                <label htmlFor={cmdInputId} className="block text-xs font-medium text-[#4B5563]">
-                  Start command (optional override)
+                <label htmlFor={cmdInputId} className="label text-xs">
+                  Start command <span className="font-normal text-[#5C6370]">(optional override)</span>
                 </label>
                 <input
                   id={cmdInputId}
@@ -573,25 +591,25 @@ export function ProjectsView({
                   placeholder={suggestedCommand || 'npm run dev -- --host 0.0.0.0'}
                   autoComplete="off"
                   spellCheck={false}
-                  className="mt-1.5 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-3 font-mono text-xs text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                  className="field mt-1.5 font-mono text-xs"
                 />
               </div>
               <div className="flex shrink-0 gap-2">
                 <button
                   type="submit"
                   disabled={busyProject === logProject}
-                  className="min-h-[48px] whitespace-nowrap bg-[#1F2937] px-4 text-sm font-medium text-white transition-colors hover:bg-[#111827] disabled:opacity-50"
+                  className="btn btn-primary"
                 >
                   {logServer && (logServer.status === 'running' || logServer.status === 'starting')
-                    ? 'Restart'
-                    : 'Start'}
+                    ? 'Restart server'
+                    : 'Start server'}
                 </button>
                 {logServer && (logServer.status === 'running' || logServer.status === 'starting') && (
                   <button
                     type="button"
                     disabled={busyProject === logProject}
                     onClick={() => void handleStopServer(logProject)}
-                    className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-white px-4 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5 disabled:opacity-50"
+                    className="btn btn-danger"
                   >
                     Stop
                   </button>
@@ -600,19 +618,19 @@ export function ProjectsView({
             </form>
 
             {logsError && (
-              <div role="alert" className="border-b border-[#D91E2A]/30 bg-[#D91E2A]/5 px-6 py-3 text-sm text-[#991B1B]">
+              <div role="alert" className="border-b border-[#E3E0D8] bg-[#FEF2F2] px-6 py-3 text-sm text-[#B91C1C]">
                 {logsError}
               </div>
             )}
 
             <div
               ref={logContainerRef}
-              className="min-h-[260px] flex-1 overflow-auto bg-[#111827] p-5 font-mono text-xs leading-6 text-[#F3F4F6]"
+              className="min-h-[260px] flex-1 overflow-auto bg-[#17191E] p-5 font-mono text-xs leading-6 text-[#E8E6E0]"
             >
               {logsLoading ? (
-                <p className="text-[#9CA3AF]">Loading logs...</p>
+                <p className="text-[#A6AAB5]">Loading logs...</p>
               ) : logEntries.length === 0 ? (
-                <p className="text-[#9CA3AF]">
+                <p className="text-[#A6AAB5]">
                   No log output yet. Start the dev server to stream stdout and stderr here.
                 </p>
               ) : (
@@ -623,8 +641,8 @@ export function ProjectsView({
                       entry.stream === 'stderr'
                         ? 'text-[#FCA5A5]'
                         : entry.stream === 'system'
-                          ? 'text-[#9CA3AF]'
-                          : 'text-[#F3F4F6]'
+                          ? 'text-[#A6AAB5]'
+                          : 'text-[#E8E6E0]'
                     }
                   >
                     <span className="whitespace-pre-wrap break-words">{entry.text}</span>

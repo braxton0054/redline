@@ -677,10 +677,10 @@ export function GitView({
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 border-b border-[#E5E7EB] pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1F2937]">Git</h1>
-          <p className="mt-1 text-sm text-[#4B5563]">
+          <h1 className="mt-1.5 text-[28px] font-semibold leading-tight tracking-[-0.03em] text-[#1B1E24] sm:text-[32px]">Git</h1>
+          <p className="mt-1 text-sm text-[#525866]">
             Clone repositories, manage separate agent worktrees, run cross-agent reviews, and resolve merge conflicts.
           </p>
         </div>
@@ -688,10 +688,10 @@ export function GitView({
         <div className="flex flex-wrap items-center gap-3">
           {projects.length > 0 && (
             <select
-              aria-label="Project"
+              aria-label="Select project"
               value={selectedProject}
               onChange={(event) => onSelectProject(event.target.value)}
-              className="min-h-[48px] min-w-[180px] border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+              className="field w-auto min-w-[200px] font-mono text-sm"
             >
               {projects.map((p) => (
                 <option key={p.name} value={p.name}>
@@ -716,7 +716,7 @@ export function GitView({
               }}
               disabled={statusLoading}
               aria-label="Refresh git status"
-              className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8] disabled:opacity-50"
+              className="btn btn-secondary"
             >
               <RefreshCw className={`h-4 w-4 ${statusLoading ? 'animate-spin' : ''}`} />
             </button>
@@ -724,7 +724,7 @@ export function GitView({
           <button
             type="button"
             onClick={openCloneDialog}
-            className="min-h-[48px] whitespace-nowrap bg-[#D91E2A] px-5 text-sm font-medium text-white transition-colors hover:bg-[#B91721]"
+            className="btn btn-primary"
           >
             Clone repo
           </button>
@@ -733,54 +733,54 @@ export function GitView({
 
       {/* Global action feedback */}
       {actionError && (
-        <div role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+        <div role="alert" className="alert-error">
           {actionError}
         </div>
       )}
       {actionMessage && (
-        <div className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
+        <div className="alert-success">
           {actionMessage}
         </div>
       )}
 
       {/* No projects */}
       {projects.length === 0 ? (
-        <div className="border border-[#E5E7EB] bg-[#F7F7F8] p-8 text-center">
-          <p className="text-sm font-medium text-[#1F2937]">No projects in /workspace yet.</p>
-          <p className="mt-2 text-sm text-[#4B5563]">
+        <div className="card-subtle p-8 text-center">
+          <p className="text-sm font-medium text-[#1B1E24]">No projects in /workspace yet.</p>
+          <p className="mt-2 text-sm text-[#525866]">
             Clone a repository from GitHub using the button above, or connect GitHub first in Settings.
           </p>
           <button
             type="button"
             onClick={() => onNavigate('settings')}
-            className="mt-5 min-h-[48px] border border-[#1F2937] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+            className="mt-5 min-h-[48px] border border-[#1B1E24] bg-[#FCFBF8] px-5 text-sm font-medium text-[#1B1E24] hover:bg-[#F5F3EE]"
           >
             Open Settings
           </button>
         </div>
       ) : statusLoading && !gitStatus ? (
         <div className="space-y-4">
-          <div className="h-28 animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
-          <div className="h-44 animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
+          <div className="h-28 animate-pulse border border-[#E3E0D8] bg-[#F5F3EE]" />
+          <div className="h-44 animate-pulse border border-[#E3E0D8] bg-[#F5F3EE]" />
         </div>
       ) : statusError ? (
-        <div role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 p-5 text-sm text-[#991B1B]">
+        <div role="alert" className="alert-error">
           <p className="font-medium">Could not read Git status</p>
           <p className="mt-1">{statusError}</p>
         </div>
       ) : gitStatus && !gitStatus.isRepo ? (
-        <div className="border border-[#E5E7EB] bg-[#F7F7F8] p-8">
-          <h2 className="text-base font-semibold text-[#1F2937]">
+        <div className="card-subtle p-8">
+          <h2 className="text-base font-semibold text-[#1B1E24]">
             {selectedProject} is not a git repository yet
           </h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-[#4B5563]">
-            Initialize Git inside <span className="font-mono text-[#1F2937]">/workspace/{selectedProject}</span> to enable commits, branches, separate agent worktrees, and branch reviews.
+          <p className="mt-2 max-w-xl text-sm leading-6 text-[#525866]">
+            Initialize Git inside <span className="font-mono text-[#1B1E24]">/workspace/{selectedProject}</span> to enable commits, branches, separate agent worktrees, and branch reviews.
           </p>
           <button
             type="button"
             onClick={() => void handleInitRepo()}
             disabled={actionBusy === 'init'}
-            className="mt-5 min-h-[48px] border border-[#1F2937] bg-[#1F2937] px-5 text-sm font-medium text-white transition-colors hover:bg-[#111827] disabled:opacity-50"
+            className="mt-5 min-h-[48px] border border-[#1B1E24] bg-[#1B1E24] px-5 text-sm font-medium text-white transition-colors hover:bg-[#17191E] disabled:opacity-50"
           >
             {actionBusy === 'init' ? 'Initializing...' : 'Initialize git repository'}
           </button>
@@ -796,19 +796,19 @@ export function GitView({
             >
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-[#991B1B]">
+                  <div className="flex items-center gap-2 text-[#B91C1C]">
                     <AlertTriangle className="h-5 w-5 shrink-0" />
                     <h2 className="text-base font-semibold">
                       Merge conflict in {activeWorktree} worktree
                     </h2>
                   </div>
-                  <p className="text-sm text-[#4B5563]">
+                  <p className="text-sm text-[#525866]">
                     {gitStatus.conflicts.length > 0
                       ? 'Resolve these conflicted files before committing, or abort the merge to return to your previous state:'
                       : 'A merge is currently in progress. Finish resolving and commit, or abort the merge:'}
                   </p>
                   {gitStatus.conflicts.length > 0 && (
-                    <ul className="space-y-1 pl-1 font-mono text-xs text-[#991B1B]">
+                    <ul className="space-y-1 pl-1 font-mono text-xs text-[#B91C1C]">
                       {gitStatus.conflicts.map((file) => (
                         <li key={file}>• {file}</li>
                       ))}
@@ -821,7 +821,7 @@ export function GitView({
                     setAbortError(null);
                     setConfirmAbortOpen(true);
                   }}
-                  className="min-h-[48px] shrink-0 whitespace-nowrap border border-[#D91E2A] bg-white px-5 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/10"
+                  className="btn btn-danger"
                 >
                   Abort merge
                 </button>
@@ -831,15 +831,15 @@ export function GitView({
 
           {/* Cross-Agent Review Panel */}
           {reviewOpen && (
-            <section aria-label="Branch review" className="border border-[#1F2937] bg-white">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#F7F7F8] px-5 py-3">
+            <section aria-label="Branch review" className="border border-[#1B1E24] bg-[#FCFBF8]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E0D8] bg-[#F5F3EE] px-5 py-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#1F2937]">
+                  <h2 className="text-sm font-semibold text-[#1B1E24]">
                     Read-only review of{' '}
                     <span className="font-mono">{reviewTargetBranch || ''}</span> vs{' '}
                     <span className="font-mono">{reviewBaseBranch || ''}</span>
                   </h2>
-                  <p className="text-xs text-[#4B5563]">
+                  <p className="text-xs text-[#525866]">
                     Reviewer: {reviewReviewer ? agentDisplayName(reviewReviewer) : 'Agent'}
                     {reviewStreaming
                       ? ' — streaming commentary...'
@@ -856,7 +856,7 @@ export function GitView({
                         reviewAbortRef.current?.abort();
                         setReviewStreaming(false);
                       }}
-                      className="inline-flex min-h-[48px] items-center gap-2 border border-[#D91E2A] bg-white px-4 text-sm font-medium text-[#D91E2A] hover:bg-[#D91E2A]/5"
+                      className="btn btn-danger"
                     >
                       <Square className="h-3.5 w-3.5 fill-current" />
                       Stop
@@ -869,7 +869,7 @@ export function GitView({
                       setReviewOpen(false);
                     }}
                     aria-label="Close review panel"
-                    className="flex min-h-[48px] min-w-[48px] items-center justify-center text-[#4B5563] hover:text-[#1F2937]"
+                    className="icon-button"
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -877,18 +877,18 @@ export function GitView({
               </div>
               <div className="p-5">
                 {reviewError && (
-                  <p role="alert" className="mb-4 border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+                  <p role="alert" className="mb-4 alert-error">
                     {reviewError}
                   </p>
                 )}
                 {reviewText ? (
-                  <pre className="max-h-[460px] overflow-auto whitespace-pre-wrap break-words font-sans text-sm leading-6 text-[#1F2937]">
+                  <pre className="max-h-[460px] overflow-auto whitespace-pre-wrap break-words font-sans text-sm leading-6 text-[#1B1E24]">
                     {reviewText}
                   </pre>
                 ) : reviewStreaming ? (
-                  <p className="text-sm text-[#4B5563]">Reading branch diff and preparing review notes...</p>
+                  <p className="text-sm text-[#525866]">Reading branch diff and preparing review notes...</p>
                 ) : !reviewError ? (
-                  <p className="text-sm text-[#4B5563]">No review output returned.</p>
+                  <p className="text-sm text-[#525866]">No review output returned.</p>
                 ) : null}
               </div>
             </section>
@@ -898,22 +898,22 @@ export function GitView({
           <section aria-label="Agent worktrees" className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-[#1F2937]">Worktrees</h2>
-                <p className="mt-1 text-sm text-[#4B5563]">
+                <h2 className="text-base font-semibold text-[#1B1E24]">Worktrees</h2>
+                <p className="mt-1 text-sm text-[#525866]">
                   Each agent works automatically on its own branch inside its own git worktree once the repository has at least one commit.
                 </p>
               </div>
               {!gitStatus.hasCommits && (
-                <p className="text-xs font-medium text-[#991B1B]">
+                <p className="text-xs font-medium text-[#B91C1C]">
                   Create an initial commit before spawning agent worktrees.
                 </p>
               )}
             </div>
 
-            <div className="overflow-x-auto border border-[#E5E7EB]">
+            <div className="card overflow-x-auto">
               <table className="w-full min-w-[680px] border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#E5E7EB] bg-[#F7F7F8] text-xs font-medium text-[#4B5563]">
+                  <tr className="border-b border-[#E3E0D8] bg-[#F5F3EE] text-xs font-medium text-[#525866]">
                     <th className="px-4 py-3">Worktree</th>
                     <th className="px-4 py-3">Branch</th>
                     <th className="px-4 py-3">HEAD</th>
@@ -921,39 +921,39 @@ export function GitView({
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E7EB]">
+                <tbody className="divide-y divide-[#E3E0D8]">
                   {gitStatus.worktrees.map((wt) => {
                     const isSelected = activeWorktree === wt.target;
                     const isAgent = wt.target === 'opencode' || wt.target === 'agy';
                     const reviewer = getOtherAgent(wt.target);
                     return (
-                      <tr key={wt.target} className={isSelected ? 'bg-[#F7F7F8]' : 'bg-white'}>
+                      <tr key={wt.target} className={isSelected ? 'bg-[#F5F3EE]' : 'bg-[#FCFBF8]'}>
                         <td className="px-4 py-3.5">
-                          <div className="font-medium text-[#1F2937]">{wt.label}</div>
-                          <div className="mt-0.5 font-mono text-xs text-[#6B7280]">{wt.path}</div>
+                          <div className="font-medium text-[#1B1E24]">{wt.label}</div>
+                          <div className="mt-0.5 font-mono text-xs text-[#5C6370]">{wt.path}</div>
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-xs text-[#1F2937]">
+                        <td className="px-4 py-3.5 font-mono text-xs text-[#1B1E24]">
                           <span className="inline-flex items-center gap-1.5">
-                            <GitBranch className="h-3.5 w-3.5 text-[#4B5563]" />
+                            <GitBranch className="h-3.5 w-3.5 text-[#525866]" />
                             {wt.branch}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-xs text-[#4B5563] tabular-nums">
+                        <td className="px-4 py-3.5 font-mono text-xs text-[#525866] tabular-nums">
                           {wt.headShort || '—'}
                         </td>
                         <td className="px-4 py-3.5 text-xs tabular-nums">
                           {!wt.exists ? (
-                            <span className="text-[#6B7280]">Not created</span>
+                            <span className="text-[#5C6370]">Not created</span>
                           ) : wt.conflictCount > 0 ? (
-                            <span className="font-medium text-[#991B1B]">
+                            <span className="font-medium text-[#B91C1C]">
                               {wt.conflictCount} conflict{wt.conflictCount === 1 ? '' : 's'}
                             </span>
                           ) : wt.dirtyCount > 0 ? (
-                            <span className="text-[#1F2937]">
+                            <span className="text-[#1B1E24]">
                               {wt.dirtyCount} uncommitted
                             </span>
                           ) : (
-                            <span className="text-[#4B5563]">Clean</span>
+                            <span className="text-[#525866]">Clean</span>
                           )}
                         </td>
                         <td className="px-4 py-3.5">
@@ -966,10 +966,10 @@ export function GitView({
                                     setActiveWorktree(wt.target);
                                     setDiffTargetBranch('');
                                   }}
-                                  className={`min-h-[48px] whitespace-nowrap border px-3.5 text-xs font-medium transition-colors ${
+                                  className={`min-h-[44px] whitespace-nowrap border px-3.5 text-xs font-medium transition-colors ${
                                     isSelected
-                                      ? 'border-[#1F2937] bg-[#1F2937] text-white'
-                                      : 'border-[#D1D5DB] bg-white text-[#1F2937] hover:bg-[#F7F7F8]'
+                                      ? 'border-[#1B1E24] bg-[#1B1E24] text-white'
+                                      : 'border-[#8B877E] bg-[#FCFBF8] text-[#1B1E24] hover:bg-[#F5F3EE]'
                                   }`}
                                 >
                                   {isSelected ? 'Selected' : 'Select'}
@@ -979,7 +979,7 @@ export function GitView({
                                     <button
                                       type="button"
                                       onClick={() => setDiffTargetBranch(wt.branch)}
-                                      className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-3.5 text-xs font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+                                      className="btn btn-secondary min-h-[44px] px-3 text-xs"
                                     >
                                       Diff branch
                                     </button>
@@ -987,7 +987,7 @@ export function GitView({
                                       type="button"
                                       onClick={() => void handleReviewBranch(wt.branch, reviewer)}
                                       disabled={reviewStreaming}
-                                      className="min-h-[48px] whitespace-nowrap border border-[#1F2937] bg-white px-3.5 text-xs font-medium text-[#1F2937] hover:bg-[#F7F7F8] disabled:opacity-50"
+                                      className="btn btn-secondary"
                                     >
                                       Review ({agentDisplayName(reviewer)})
                                     </button>
@@ -999,7 +999,7 @@ export function GitView({
                                 type="button"
                                 onClick={() => void handleEnsureWorktree(wt.target as AgentKind)}
                                 disabled={!gitStatus.hasCommits || actionBusy === `wt-${wt.target}`}
-                                className="min-h-[48px] whitespace-nowrap border border-[#1F2937] bg-white px-3.5 text-xs font-medium text-[#1F2937] hover:bg-[#F7F7F8] disabled:cursor-not-allowed disabled:opacity-45"
+                                className="btn btn-secondary"
                               >
                                 {actionBusy === `wt-${wt.target}` ? 'Creating...' : 'Create worktree'}
                               </button>
@@ -1015,15 +1015,15 @@ export function GitView({
           </section>
 
           {/* Actions grid: Commit + Branch/Sync/Merge */}
-          <div className="grid grid-cols-1 gap-8 border-t border-[#E5E7EB] pt-8 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-8 border-t border-[#E3E0D8] pt-8 lg:grid-cols-2">
             {/* Commit form */}
             <section aria-label="Commit changes" className="space-y-4">
               <div>
-                <h2 className="text-base font-semibold text-[#1F2937]">
+                <h2 className="text-base font-semibold text-[#1B1E24]">
                   Commit on {currentWorktreeEntry?.label || activeWorktree}
                 </h2>
-                <p className="mt-1 text-xs text-[#4B5563]">
-                  Branch <span className="font-mono text-[#1F2937]">{currentWorktreeEntry?.branch || gitStatus.branch || 'HEAD'}</span> — stages all changes and commits.
+                <p className="mt-1 text-xs text-[#525866]">
+                  Branch <span className="font-mono text-[#1B1E24]">{currentWorktreeEntry?.branch || gitStatus.branch || 'HEAD'}</span> — stages all changes and commits.
                 </p>
               </div>
               <form onSubmit={handleCommit} className="space-y-3" noValidate>
@@ -1036,13 +1036,13 @@ export function GitView({
                   value={commitMessage}
                   onChange={(e) => setCommitMessage(e.target.value)}
                   placeholder="Describe your changes"
-                  className="min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                  className="field text-sm"
                 />
                 <div className="flex flex-wrap gap-3">
                   <button
                     type="submit"
                     disabled={actionBusy !== null || !currentWorktreeEntry?.exists}
-                    className="min-h-[48px] whitespace-nowrap border border-[#1F2937] bg-[#1F2937] px-5 text-sm font-medium text-white transition-colors hover:bg-[#111827] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="btn btn-primary"
                   >
                     {actionBusy === 'commit' ? 'Committing...' : 'Commit changes'}
                   </button>
@@ -1050,7 +1050,7 @@ export function GitView({
                     type="button"
                     onClick={() => void handlePull()}
                     disabled={actionBusy !== null || !currentWorktreeEntry?.exists || gitStatus.remotes.length === 0}
-                    className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="btn btn-secondary"
                   >
                     {actionBusy === 'pull' ? 'Pulling...' : 'Pull'}
                   </button>
@@ -1058,13 +1058,13 @@ export function GitView({
                     type="button"
                     onClick={() => void handlePush()}
                     disabled={actionBusy !== null || !currentWorktreeEntry?.exists || gitStatus.remotes.length === 0}
-                    className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="btn btn-secondary"
                   >
                     {actionBusy === 'push' ? 'Pushing...' : 'Push'}
                   </button>
                 </div>
                 {gitStatus.remotes.length === 0 && (
-                  <p className="text-xs text-[#6B7280]">
+                  <p className="text-xs text-[#5C6370]">
                     No remote configured yet. Clone from GitHub or add an origin remote to enable Pull and Push.
                   </p>
                 )}
@@ -1074,8 +1074,8 @@ export function GitView({
             {/* Branches & Merge */}
             <section aria-label="Branches and merge" className="space-y-5">
               <div>
-                <h2 className="text-base font-semibold text-[#1F2937]">Branches & merge</h2>
-                <p className="mt-1 text-xs text-[#4B5563]">
+                <h2 className="text-base font-semibold text-[#1B1E24]">Branches & merge</h2>
+                <p className="mt-1 text-xs text-[#525866]">
                   Create or switch branches in the main worktree, or merge an agent branch into main.
                 </p>
               </div>
@@ -1092,12 +1092,12 @@ export function GitView({
                   placeholder="feature/new-branch"
                   autoComplete="off"
                   spellCheck={false}
-                  className="min-h-[48px] flex-1 border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                  className="field font-mono text-sm"
                 />
                 <button
                   type="submit"
                   disabled={actionBusy !== null}
-                  className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8] disabled:opacity-50"
+                  className="btn btn-secondary"
                 >
                   {actionBusy === 'branch-create' ? 'Creating...' : 'Create branch'}
                 </button>
@@ -1105,7 +1105,7 @@ export function GitView({
 
               {gitStatus.branches.length > 0 && (
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <label htmlFor="merge-branch-select" className="text-xs font-medium text-[#4B5563] sm:w-28">
+                  <label htmlFor="merge-branch-select" className="text-xs font-medium text-[#525866] sm:w-28">
                     Merge into main
                   </label>
                   <select
@@ -1113,7 +1113,7 @@ export function GitView({
                     value={mergeBranch}
                     onChange={(e) => setMergeBranch(e.target.value)}
                     disabled={mergeableBranches.length === 0}
-                    className="min-h-[48px] flex-1 border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] focus:border-[#D91E2A] focus:outline-none disabled:opacity-50"
+                    className="field font-mono text-sm"
                   >
                     {mergeableBranches.length === 0 ? (
                       <option value="">No other branches yet</option>
@@ -1129,7 +1129,7 @@ export function GitView({
                     type="button"
                     onClick={() => void handleMergeBranch()}
                     disabled={actionBusy !== null || !mergeBranch || gitStatus.mergeInProgress}
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border border-[#1F2937] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border border-[#1B1E24] bg-[#FCFBF8] px-5 text-sm font-medium text-[#1B1E24] hover:bg-[#F5F3EE] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <GitMerge className="h-4 w-4" />
                     {actionBusy === 'merge' ? 'Merging...' : 'Merge'}
@@ -1139,7 +1139,7 @@ export function GitView({
 
               {gitStatus.branches.length > 1 && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-[#6B7280]">Checkout in main:</span>
+                  <span className="text-xs text-[#5C6370]">Checkout in main:</span>
                   {gitStatus.branches
                     .filter((b) => !b.name.startsWith('agent/'))
                     .map((b) => (
@@ -1148,7 +1148,7 @@ export function GitView({
                         type="button"
                         onClick={() => void handleCheckoutBranch(b.name)}
                         disabled={b.isCurrent || actionBusy !== null}
-                        className="min-h-[48px] border border-[#D1D5DB] bg-white px-3 font-mono text-xs text-[#1F2937] hover:bg-[#F7F7F8] disabled:border-[#1F2937] disabled:bg-[#F7F7F8] disabled:font-semibold"
+                        className="btn btn-secondary min-h-[44px] px-3 text-xs"
                       >
                         {b.name}
                       </button>
@@ -1159,39 +1159,39 @@ export function GitView({
           </div>
 
           {/* Changed Files Table */}
-          <section aria-label="Working tree status" className="space-y-3 border-t border-[#E5E7EB] pt-8">
-            <h2 className="text-base font-semibold text-[#1F2937]">
+          <section aria-label="Working tree status" className="space-y-3 border-t border-[#E3E0D8] pt-8">
+            <h2 className="text-base font-semibold text-[#1B1E24]">
               Status — {currentWorktreeEntry?.label || activeWorktree} ({gitStatus.files.length})
             </h2>
             {gitStatus.files.length === 0 ? (
-              <div className="border border-[#E5E7EB] bg-[#F7F7F8] px-5 py-4 text-sm text-[#4B5563]">
+              <div className="card-subtle px-5 py-4 text-sm text-[#525866]">
                 Working tree is clean. No uncommitted changes.
               </div>
             ) : (
-              <div className="overflow-x-auto border border-[#E5E7EB]">
+              <div className="card overflow-x-auto">
                 <table className="w-full min-w-[460px] border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E5E7EB] bg-[#F7F7F8] text-xs font-medium text-[#4B5563]">
+                    <tr className="border-b border-[#E3E0D8] bg-[#F5F3EE] text-xs font-medium text-[#525866]">
                       <th className="px-4 py-3">State</th>
                       <th className="px-4 py-3">File</th>
                       <th className="px-4 py-3 text-right">Code</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E7EB]">
+                  <tbody className="divide-y divide-[#E3E0D8]">
                     {gitStatus.files.map((file) => (
                       <tr
                         key={`${file.indexStatus}${file.workTreeStatus}-${file.path}`}
-                        className={file.isConflict ? 'bg-[#D91E2A]/5' : 'bg-white'}
+                        className={file.isConflict ? 'bg-[#D91E2A]/5' : 'bg-[#FCFBF8]'}
                       >
                         <td
                           className={`px-4 py-3 text-xs font-medium ${
-                            file.isConflict ? 'text-[#991B1B]' : 'text-[#4B5563]'
+                            file.isConflict ? 'text-[#B91C1C]' : 'text-[#525866]'
                           }`}
                         >
                           {describeStatusCode(file.indexStatus, file.workTreeStatus, file.isConflict, file.isUntracked)}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-[#1F2937]">{file.path}</td>
-                        <td className="px-4 py-3 text-right font-mono text-xs text-[#6B7280]">
+                        <td className="px-4 py-3 font-mono text-xs text-[#1B1E24]">{file.path}</td>
+                        <td className="px-4 py-3 text-right font-mono text-xs text-[#5C6370]">
                           {`${file.indexStatus}${file.workTreeStatus}`.trim() || '??'}
                         </td>
                       </tr>
@@ -1203,16 +1203,16 @@ export function GitView({
           </section>
 
           {/* Diff Viewer */}
-          <section aria-label="Diff viewer" className="space-y-3 border-t border-[#E5E7EB] pt-8">
+          <section aria-label="Diff viewer" className="space-y-3 border-t border-[#E3E0D8] pt-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-[#1F2937]">
+                <h2 className="text-base font-semibold text-[#1B1E24]">
                   {diffTargetBranch
                     ? `Branch diff: ${gitStatus.branch || 'main'}...${diffTargetBranch}`
                     : `Working diff: ${currentWorktreeEntry?.label || activeWorktree}`}
                 </h2>
                 {diffData?.stat && (
-                  <p className="mt-1 whitespace-pre-wrap font-mono text-xs text-[#4B5563]">
+                  <p className="mt-1 whitespace-pre-wrap font-mono text-xs text-[#525866]">
                     {diffData.stat}
                   </p>
                 )}
@@ -1221,7 +1221,7 @@ export function GitView({
                 <button
                   type="button"
                   onClick={() => setDiffTargetBranch('')}
-                  className="min-h-[48px] border border-[#D1D5DB] bg-white px-4 text-xs font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+                  className="btn btn-secondary min-h-[44px] px-3 text-xs"
                 >
                   Show working diff
                 </button>
@@ -1229,29 +1229,29 @@ export function GitView({
             </div>
 
             {diffLoading ? (
-              <div className="h-36 animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
+              <div className="h-36 animate-pulse border border-[#E3E0D8] bg-[#F5F3EE]" />
             ) : diffError ? (
-              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+              <p role="alert" className="alert-error">
                 {diffError}
               </p>
             ) : !diffData || !diffData.diff.trim() ? (
-              <div className="border border-[#E5E7EB] bg-[#F7F7F8] px-5 py-4 text-sm text-[#4B5563]">
+              <div className="card-subtle px-5 py-4 text-sm text-[#525866]">
                 {diffTargetBranch
                   ? `No committed differences between ${gitStatus.branch || 'main'} and ${diffTargetBranch}.`
                   : 'No tracked file differences against HEAD.'}
               </div>
             ) : (
-              <div className="max-h-[520px] overflow-auto border border-[#E5E7EB] bg-[#FAFAFA] font-mono text-xs leading-5">
+              <div className="max-h-[520px] overflow-auto border border-[#E3E0D8] bg-[#F5F3EE] font-mono text-xs leading-5">
                 {diffLines.map((line, index) => {
-                  let cls = 'text-[#1F2937]';
+                  let cls = 'text-[#1B1E24]';
                   if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff --git') || line.startsWith('index ')) {
-                    cls = 'bg-[#F3F4F6] font-semibold text-[#1F2937]';
+                    cls = 'bg-[#F5F3EE] font-semibold text-[#1B1E24]';
                   } else if (line.startsWith('@@')) {
-                    cls = 'bg-[#E5E7EB]/60 text-[#374151]';
+                    cls = 'bg-[#E3E0D8]/60 text-[#525866]';
                   } else if (line.startsWith('+')) {
-                    cls = 'bg-[#ECFDF5] text-[#065F46]';
+                    cls = 'bg-[#ECFDF5] text-[#166534]';
                   } else if (line.startsWith('-')) {
-                    cls = 'bg-[#FEF2F2] text-[#991B1B]';
+                    cls = 'bg-[#FEF2F2] text-[#B91C1C]';
                   }
                   return (
                     <div key={index} className={`whitespace-pre px-4 ${cls}`}>
@@ -1260,7 +1260,7 @@ export function GitView({
                   );
                 })}
                 {diffData.truncated && (
-                  <div className="border-t border-[#E5E7EB] bg-[#F7F7F8] px-4 py-2 text-xs text-[#4B5563]">
+                  <div className="border-t border-[#E3E0D8] bg-[#F5F3EE] px-4 py-2 text-xs text-[#525866]">
                     Diff truncated at 120 KB.
                   </div>
                 )}
@@ -1273,7 +1273,7 @@ export function GitView({
       {/* Clone Repository Dialog */}
       {cloneOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2937]/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191E]/50 backdrop-blur-[2px] p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby={cloneTitleId}
@@ -1282,11 +1282,11 @@ export function GitView({
           }}
         >
           <div
-            className="w-full max-w-md border border-[#E5E7EB] bg-white p-6"
+            className="w-full max-w-md card rounded-2xl p-6 shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
-              <h2 id={cloneTitleId} className="text-lg font-semibold text-[#1F2937]">
+              <h2 id={cloneTitleId} className="text-lg font-semibold text-[#1B1E24]">
                 Clone GitHub repository
               </h2>
               <button
@@ -1294,19 +1294,19 @@ export function GitView({
                 onClick={() => setCloneOpen(false)}
                 disabled={cloning}
                 aria-label="Close dialog"
-                className="-mr-2 -mt-2 flex min-h-[48px] min-w-[48px] items-center justify-center text-[#4B5563] hover:text-[#1F2937] disabled:opacity-50"
+                className="icon-button -mr-2 -mt-2"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <p className="mt-2 text-sm leading-6 text-[#4B5563]">
+            <p className="mt-2 text-sm leading-6 text-[#525866]">
               Clones via HTTPS using the GitHub credential configured in Settings.
             </p>
 
             <form onSubmit={handleCloneRepo} className="mt-5 space-y-4" noValidate>
               <div>
-                <label htmlFor="clone-repo-url" className="block text-sm font-medium text-[#1F2937]">
+                <label htmlFor="clone-repo-url" className="block text-sm font-medium text-[#1B1E24]">
                   Repository URL or owner/repo
                 </label>
                 <input
@@ -1324,12 +1324,12 @@ export function GitView({
                   autoComplete="off"
                   spellCheck={false}
                   autoFocus
-                  className="mt-2 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                  className="field font-mono text-sm"
                 />
               </div>
 
               <div>
-                <label htmlFor="clone-folder-name" className="block text-sm font-medium text-[#1F2937]">
+                <label htmlFor="clone-folder-name" className="block text-sm font-medium text-[#1B1E24]">
                   Folder name in /workspace
                 </label>
                 <input
@@ -1343,12 +1343,12 @@ export function GitView({
                   placeholder="private-repo"
                   autoComplete="off"
                   spellCheck={false}
-                  className="mt-2 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                  className="field font-mono text-sm"
                 />
               </div>
 
               {cloneError && (
-                <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+                <p role="alert" className="alert-error">
                   {cloneError}
                 </p>
               )}
@@ -1358,14 +1358,14 @@ export function GitView({
                   type="button"
                   onClick={() => setCloneOpen(false)}
                   disabled={cloning}
-                  className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8] disabled:opacity-50"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={cloning}
-                  className="min-h-[48px] whitespace-nowrap bg-[#D91E2A] px-5 text-sm font-medium text-white transition-colors hover:bg-[#B91721] disabled:opacity-60"
+                  className="btn btn-primary"
                 >
                   {cloning ? 'Cloning...' : 'Clone repo'}
                 </button>

@@ -549,13 +549,13 @@ export function LiveVoiceBar({
             onClick={() => void startVoice()}
             disabled={disabled || !project}
             aria-label="Start voice mode"
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] transition-colors hover:border-[#D91E2A] hover:text-[#D91E2A] disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border border-[#8B877E] bg-[#FCFBF8] px-4 text-sm font-medium text-[#1B1E24] transition-colors hover:border-[#D91E2A] hover:text-[#D91E2A] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Mic className="h-4 w-4" />
             Voice
           </button>
           {error && (
-            <p role="alert" className="text-xs text-[#991B1B]">
+            <p role="alert" className="text-xs text-[#B91C1C]">
               {error}
             </p>
           )}
@@ -564,12 +564,12 @@ export function LiveVoiceBar({
         <div
           role="region"
           aria-label="Gemini Live voice session"
-          className="border border-[#E5E7EB] bg-[#F7F7F8] p-4"
+          className="border border-[#E3E0D8] bg-[#F5F3EE] p-4"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold text-[#1F2937]">{statusLabel}</p>
-              <p className="mt-0.5 font-mono text-xs text-[#6B7280]">
+              <p className="text-sm font-semibold text-[#1B1E24]">{statusLabel}</p>
+              <p className="mt-0.5 font-mono text-xs text-[#5C6370]">
                 {modelName || 'gemini-4-live'} · {agent === 'agy' ? 'Antigravity' : 'OpenCode'} · {project}
               </p>
             </div>
@@ -579,7 +579,7 @@ export function LiveVoiceBar({
                 <button
                   type="button"
                   onClick={handleInterrupt}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border border-[#8B877E] bg-[#FCFBF8] px-4 text-sm font-medium text-[#1B1E24] hover:bg-[#F5F3EE]"
                 >
                   <VolumeX className="h-4 w-4" />
                   Interrupt
@@ -592,8 +592,8 @@ export function LiveVoiceBar({
                 onClick={() => setMuted((m) => !m)}
                 className={`inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border px-4 text-sm font-medium ${
                   muted
-                    ? 'border-[#1F2937] bg-[#1F2937] text-white'
-                    : 'border-[#D1D5DB] bg-white text-[#1F2937] hover:bg-[#F7F7F8]'
+                    ? 'border-[#1B1E24] bg-[#1B1E24] text-white'
+                    : 'border-[#8B877E] bg-[#FCFBF8] text-[#1B1E24] hover:bg-[#F5F3EE]'
                 }`}
               >
                 {muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -603,7 +603,7 @@ export function LiveVoiceBar({
               <button
                 type="button"
                 onClick={stopVoice}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border border-[#D91E2A] bg-white px-4 text-sm font-medium text-[#D91E2A] hover:bg-[#D91E2A]/5"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap border border-[#D91E2A] bg-[#FCFBF8] px-4 text-sm font-medium text-[#D91E2A] hover:bg-[#D91E2A]/5"
               >
                 <PhoneOff className="h-4 w-4" />
                 End
@@ -612,16 +612,16 @@ export function LiveVoiceBar({
           </div>
 
           {transcript.length > 0 && (
-            <div className="mt-3 max-h-40 space-y-1.5 overflow-y-auto border-t border-[#E5E7EB] pt-3 text-xs leading-5">
+            <div className="mt-3 max-h-40 space-y-1.5 overflow-y-auto border-t border-[#E3E0D8] pt-3 text-xs leading-5">
               {transcript.map((entry) => (
-                <p key={entry.id} className="text-[#1F2937]">
+                <p key={entry.id} className="text-[#1B1E24]">
                   <span
                     className={`mr-2 font-semibold ${
                       entry.speaker === 'task'
                         ? 'text-[#D91E2A]'
                         : entry.speaker === 'you'
-                          ? 'text-[#1F2937]'
-                          : 'text-[#4B5563]'
+                          ? 'text-[#1B1E24]'
+                          : 'text-[#525866]'
                     }`}
                   >
                     {entry.speaker === 'you'
@@ -637,7 +637,7 @@ export function LiveVoiceBar({
           )}
 
           {error && (
-            <p role="alert" className="mt-3 border border-[#D91E2A]/30 bg-white px-3 py-2 text-xs text-[#991B1B]">
+            <p role="alert" className="mt-3 border border-[#D91E2A]/30 bg-[#FCFBF8] px-3 py-2 text-xs text-[#B91C1C]">
               {error}
             </p>
           )}

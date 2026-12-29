@@ -1444,8 +1444,10 @@ async function startServer(): Promise<void> {
 
   app.post('/api/agy/login/code', requireAuth, async (req: Request, res: Response) => {
     const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
-    if (!code) {
-      res.status(400).json({ error: 'Paste the authorization code from Google.' });
+    if (!code || code.length > 4096 || /[\r\n\0]/.test(code)) {
+      res.status(400).json({
+        error: 'Paste the single-line authorization code or callback URL from Google.',
+      });
       return;
     }
     const result = await callSandbox('/internal/agy/login/code', {

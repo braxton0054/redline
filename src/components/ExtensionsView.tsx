@@ -357,10 +357,10 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 border-b border-[#E5E7EB] pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1F2937]">Skills &amp; plugins</h1>
-          <p className="mt-1 text-sm text-[#4B5563]">
+          <h1 className="mt-1.5 text-[28px] font-semibold leading-tight tracking-[-0.03em] text-[#1B1E24] sm:text-[32px]">Skills &amp; plugins</h1>
+          <p className="mt-1 text-sm text-[#525866]">
             Manage each agent&apos;s official skill, plugin, and config directories separately. OpenCode and Antigravity files are never mixed.
           </p>
         </div>
@@ -371,14 +371,14 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
             onClick={() => void loadAll(activeAgent)}
             disabled={loading}
             aria-label="Refresh extensions"
-            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center border border-[#D1D5DB] bg-white px-4 text-[#1F2937] hover:bg-[#F7F7F8] disabled:opacity-50"
+            className="btn btn-secondary min-w-[44px] px-3"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <button
             type="button"
             onClick={openAddPluginModal}
-            className="min-h-[48px] whitespace-nowrap border border-[#1F2937] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+            className="btn btn-secondary"
           >
             Add plugin
           </button>
@@ -394,7 +394,7 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
       </div>
 
       {/* Strictly separated agent tabs */}
-      <div role="tablist" aria-label="Select agent extensions" className="flex border-b border-[#E5E7EB]">
+      <div role="tablist" aria-label="Select agent extensions" className="flex flex-wrap gap-1 border-b border-[#E3E0D8]">
         {(
           [
             { id: 'opencode', label: 'OpenCode', hint: '~/.config/opencode' },
@@ -411,12 +411,12 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
               onClick={() => setActiveAgent(tab.id)}
               className={`min-h-[48px] border-b-2 px-5 py-3 text-left text-sm transition-colors ${
                 active
-                  ? 'border-[#D91E2A] font-semibold text-[#1F2937]'
-                  : 'border-transparent font-medium text-[#4B5563] hover:text-[#1F2937]'
+                  ? 'border-[#D91E2A] font-semibold text-[#1B1E24]'
+                  : 'border-transparent font-medium text-[#525866] hover:text-[#1B1E24]'
               }`}
             >
               <span>{tab.label}</span>
-              <span className="ml-2 hidden font-mono text-xs text-[#6B7280] sm:inline">
+              <span className="ml-2 hidden font-mono text-xs text-[#5C6370] sm:inline">
                 {tab.hint}
               </span>
             </button>
@@ -425,54 +425,54 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
       </div>
 
       {bannerErr && (
-        <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+        <p role="alert" className="alert-error">
           {bannerErr}
         </p>
       )}
       {bannerMsg && (
-        <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
+        <p className="alert-success">
           {bannerMsg}
         </p>
       )}
 
       {loading ? (
         <div className="space-y-4">
-          <div className="h-24 animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
-          <div className="h-36 animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
+          <div className="h-24 animate-pulse border border-[#E3E0D8] bg-[#F5F3EE]" />
+          <div className="h-36 animate-pulse border border-[#E3E0D8] bg-[#F5F3EE]" />
         </div>
       ) : error ? (
-        <div role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 p-5 text-sm text-[#991B1B]">
+        <div role="alert" className="alert-error">
           {error}
         </div>
       ) : data ? (
         <div className="space-y-10">
           {/* Official Paths Summary */}
-          <section aria-label="Official directories" className="grid grid-cols-1 gap-4 border border-[#E5E7EB] bg-[#F7F7F8] p-5 sm:grid-cols-2 lg:grid-cols-4">
+          <section aria-label="Official directories" className="grid grid-cols-1 gap-4 card-subtle p-5 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <div className="text-xs text-[#6B7280]">Config file</div>
-              <div className="mt-1 break-all font-mono text-xs text-[#1F2937]">{data.configFile}</div>
+              <div className="text-xs text-[#5C6370]">Config file</div>
+              <div className="mt-1 break-all font-mono text-xs text-[#1B1E24]">{data.configFile}</div>
             </div>
             <div>
-              <div className="text-xs text-[#6B7280]">Instructions file</div>
-              <div className="mt-1 break-all font-mono text-xs text-[#1F2937]">{data.instructionsFile}</div>
+              <div className="text-xs text-[#5C6370]">Instructions file</div>
+              <div className="mt-1 break-all font-mono text-xs text-[#1B1E24]">{data.instructionsFile}</div>
             </div>
             <div>
-              <div className="text-xs text-[#6B7280]">Skills folder</div>
-              <div className="mt-1 break-all font-mono text-xs text-[#1F2937]">{data.skillsDir}</div>
+              <div className="text-xs text-[#5C6370]">Skills folder</div>
+              <div className="mt-1 break-all font-mono text-xs text-[#1B1E24]">{data.skillsDir}</div>
             </div>
             <div>
-              <div className="text-xs text-[#6B7280]">Plugins folder</div>
-              <div className="mt-1 break-all font-mono text-xs text-[#1F2937]">{data.pluginsDir}</div>
+              <div className="text-xs text-[#5C6370]">Plugins folder</div>
+              <div className="mt-1 break-all font-mono text-xs text-[#1B1E24]">{data.pluginsDir}</div>
             </div>
           </section>
 
           {/* Skills list */}
           <section aria-label={`${agentLabel} skills`} className="space-y-4">
             <div>
-              <h2 className="text-base font-semibold text-[#1F2937]">
+              <h2 className="text-base font-semibold text-[#1B1E24]">
                 {agentLabel} skills ({data.skills.length})
               </h2>
-              <p className="mt-1 text-sm text-[#4B5563]">
+              <p className="mt-1 text-sm text-[#525866]">
                 {activeAgent === 'opencode'
                   ? 'Loaded on demand from ~/.config/opencode/skills/<id>/SKILL.md via OpenCode’s native skill tool.'
                   : 'Discovered from ~/.gemini/config/skills/<id>/SKILL.md by Antigravity CLI (invoke with /<name> or automatically on match).'}
@@ -480,36 +480,36 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
             </div>
 
             {data.skills.length === 0 ? (
-              <div className="border border-[#E5E7EB] bg-[#F7F7F8] p-6 text-sm text-[#4B5563]">
+              <div className="border border-[#E3E0D8] bg-[#F5F3EE] p-6 text-sm text-[#525866]">
                 No {agentLabel} skills installed yet. Click <strong>Add skill</strong> to create a SKILL.md entry.
               </div>
             ) : (
-              <div className="overflow-x-auto border border-[#E5E7EB]">
+              <div className="card overflow-x-auto">
                 <table className="w-full min-w-[600px] border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E5E7EB] bg-[#F7F7F8] text-xs font-medium text-[#4B5563]">
+                    <tr className="border-b border-[#E3E0D8] bg-[#F5F3EE] text-xs font-medium text-[#525866]">
                       <th className="px-4 py-3">Skill</th>
                       <th className="px-4 py-3">Description</th>
                       <th className="px-4 py-3">Updated</th>
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E7EB]">
+                  <tbody className="divide-y divide-[#E3E0D8]">
                     {data.skills.map((skill) => (
-                      <tr key={skill.id} className="bg-white">
+                      <tr key={skill.id} className="bg-[#FCFBF8]">
                         <td className="px-4 py-3.5 align-top">
-                          <div className="font-medium text-[#1F2937]">{skill.name}</div>
-                          <div className="mt-0.5 font-mono text-xs text-[#6B7280]">{skill.id}</div>
+                          <div className="font-medium text-[#1B1E24]">{skill.name}</div>
+                          <div className="mt-0.5 font-mono text-xs text-[#5C6370]">{skill.id}</div>
                           {skill.hasScripts && (
-                            <div className="mt-1 text-xs font-medium text-[#991B1B]">
+                            <div className="mt-1 text-xs font-medium text-[#B91C1C]">
                               Contains scripts — review before running
                             </div>
                           )}
                         </td>
-                        <td className="max-w-md px-4 py-3.5 align-top text-xs leading-5 text-[#4B5563]">
+                        <td className="max-w-md px-4 py-3.5 align-top text-xs leading-5 text-[#525866]">
                           {skill.description}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-[#4B5563] tabular-nums">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-[#525866] tabular-nums">
                           {formatRelativeDate(skill.modifiedAt)}
                         </td>
                         <td className="px-4 py-3.5 align-top">
@@ -517,7 +517,7 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                             <button
                               type="button"
                               onClick={() => void handleViewSkill(skill)}
-                              className="inline-flex min-h-[48px] items-center gap-1.5 border border-[#D1D5DB] bg-white px-3.5 text-xs font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+                              className="btn btn-secondary min-h-[44px] px-3 text-xs"
                             >
                               <Eye className="h-3.5 w-3.5" />
                               View
@@ -528,7 +528,7 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                                 setDeleteErr(null);
                                 setDeleteSkillTarget(skill);
                               }}
-                              className="inline-flex min-h-[48px] items-center gap-1.5 border border-[#D91E2A] bg-white px-3.5 text-xs font-medium text-[#D91E2A] hover:bg-[#D91E2A]/5"
+                              className="btn btn-danger"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               Remove
@@ -544,13 +544,13 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
           </section>
 
           {/* Plugins list */}
-          <section aria-label={`${agentLabel} plugins`} className="space-y-4 border-t border-[#E5E7EB] pt-8">
+          <section aria-label={`${agentLabel} plugins`} className="space-y-4 border-t border-[#E3E0D8] pt-8">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h2 className="text-base font-semibold text-[#1F2937]">
+                <h2 className="text-base font-semibold text-[#1B1E24]">
                   {agentLabel} plugins ({data.plugins.length})
                 </h2>
-                <p className="mt-1 text-sm text-[#4B5563]">
+                <p className="mt-1 text-sm text-[#525866]">
                   {activeAgent === 'opencode'
                     ? 'Local JS/TS modules under ~/.config/opencode/plugins/ or package specs in opencode.json "plugins".'
                     : 'Plugin bundles containing plugin.json under ~/.gemini/config/plugins/<id>/ (can bundle skills, MCP configs, or hooks).'}
@@ -558,7 +558,7 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
               </div>
             </div>
 
-            <div className="flex items-start gap-3 border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-xs leading-5 text-[#991B1B]">
+            <div className="flex items-start gap-3 border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-xs leading-5 text-[#B91C1C]">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <p>
                 Plugins can execute arbitrary code, hooks, or MCP servers inside <span className="font-mono">redline-sandbox</span> with access to <span className="font-mono">/workspace</span> and agent credentials. Only install code you have reviewed and trust.
@@ -566,35 +566,35 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
             </div>
 
             {data.plugins.length === 0 ? (
-              <div className="border border-[#E5E7EB] bg-[#F7F7F8] p-6 text-sm text-[#4B5563]">
+              <div className="border border-[#E3E0D8] bg-[#F5F3EE] p-6 text-sm text-[#525866]">
                 No {agentLabel} plugins installed.
               </div>
             ) : (
-              <div className="overflow-x-auto border border-[#E5E7EB]">
+              <div className="card overflow-x-auto">
                 <table className="w-full min-w-[600px] border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E5E7EB] bg-[#F7F7F8] text-xs font-medium text-[#4B5563]">
+                    <tr className="border-b border-[#E3E0D8] bg-[#F5F3EE] text-xs font-medium text-[#525866]">
                       <th className="px-4 py-3">Plugin</th>
                       <th className="px-4 py-3">Source</th>
                       <th className="px-4 py-3">Details</th>
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E7EB]">
+                  <tbody className="divide-y divide-[#E3E0D8]">
                     {data.plugins.map((plugin) => (
-                      <tr key={plugin.id} className="bg-white">
+                      <tr key={plugin.id} className="bg-[#FCFBF8]">
                         <td className="px-4 py-3.5 align-top">
-                          <div className="font-medium text-[#1F2937]">{plugin.name}</div>
-                          <div className="mt-0.5 break-all font-mono text-xs text-[#6B7280]">{plugin.pathOrSpec}</div>
+                          <div className="font-medium text-[#1B1E24]">{plugin.name}</div>
+                          <div className="mt-0.5 break-all font-mono text-xs text-[#5C6370]">{plugin.pathOrSpec}</div>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-[#4B5563]">
+                        <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-[#525866]">
                           {plugin.source === 'local_file'
                             ? 'Local module'
                             : plugin.source === 'config_package'
                               ? 'opencode.json'
                               : 'plugin.json bundle'}
                         </td>
-                        <td className="max-w-sm px-4 py-3.5 align-top text-xs leading-5 text-[#4B5563]">
+                        <td className="max-w-sm px-4 py-3.5 align-top text-xs leading-5 text-[#525866]">
                           {plugin.description}
                         </td>
                         <td className="px-4 py-3.5 align-top">
@@ -602,7 +602,7 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                             <button
                               type="button"
                               onClick={() => void handleViewPlugin(plugin)}
-                              className="inline-flex min-h-[48px] items-center gap-1.5 border border-[#D1D5DB] bg-white px-3.5 text-xs font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+                              className="btn btn-secondary min-h-[44px] px-3 text-xs"
                             >
                               <Eye className="h-3.5 w-3.5" />
                               View
@@ -613,7 +613,7 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                                 setDeleteErr(null);
                                 setDeletePluginTarget(plugin);
                               }}
-                              className="inline-flex min-h-[48px] items-center gap-1.5 border border-[#D91E2A] bg-white px-3.5 text-xs font-medium text-[#D91E2A] hover:bg-[#D91E2A]/5"
+                              className="btn btn-danger"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               Remove
@@ -629,18 +629,18 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
           </section>
 
           {/* Validated Config JSON Editor + Backups */}
-          <section aria-label={`${agentLabel} configuration file`} className="space-y-4 border-t border-[#E5E7EB] pt-8">
+          <section aria-label={`${agentLabel} configuration file`} className="space-y-4 border-t border-[#E3E0D8] pt-8">
             <div>
-              <h2 className="text-base font-semibold text-[#1F2937]">
+              <h2 className="text-base font-semibold text-[#1B1E24]">
                 {agentLabel} config file
               </h2>
-              <p className="mt-1 text-sm text-[#4B5563]">
-                Saved to <span className="font-mono text-[#1F2937]">{configData?.path || data.configFile}</span>. Every edit is validated before saving and the previous version is backed up automatically.
+              <p className="mt-1 text-sm text-[#525866]">
+                Saved to <span className="font-mono text-[#1B1E24]">{configData?.path || data.configFile}</span>. Every edit is validated before saving and the previous version is backed up automatically.
               </p>
             </div>
 
             {configLoading ? (
-              <div className="h-44 animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
+              <div className="h-44 animate-pulse border border-[#E3E0D8] bg-[#F5F3EE]" />
             ) : (
               <form onSubmit={handleSaveConfig} className="space-y-3" noValidate>
                 <textarea
@@ -649,22 +649,22 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                   onChange={(e) => setConfigDraft(e.target.value)}
                   rows={12}
                   spellCheck={false}
-                  className="w-full border border-[#D1D5DB] bg-[#FAFAFA] p-4 font-mono text-xs leading-5 text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+                  className="w-full border border-[#8B877E] bg-[#F5F3EE] p-4 font-mono text-xs leading-5 text-[#1B1E24] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10"
                 />
                 {configErr && (
-                  <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+                  <p role="alert" className="alert-error">
                     {configErr}
                   </p>
                 )}
                 {configMsg && (
-                  <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
+                  <p className="alert-success">
                     {configMsg}
                   </p>
                 )}
                 <button
                   type="submit"
                   disabled={savingConfig}
-                  className="min-h-[48px] whitespace-nowrap border border-[#1F2937] bg-[#1F2937] px-5 text-sm font-medium text-white hover:bg-[#111827] disabled:opacity-50"
+                  className="btn btn-primary"
                 >
                   {savingConfig ? 'Validating & saving...' : 'Validate & save config'}
                 </button>
@@ -673,29 +673,29 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
 
             {data.backups.length > 0 && (
               <div className="space-y-2 pt-3">
-                <h3 className="text-sm font-medium text-[#1F2937]">Automatic backups ({data.backups.length})</h3>
-                <div className="overflow-x-auto border border-[#E5E7EB]">
+                <h3 className="text-sm font-medium text-[#1B1E24]">Automatic backups ({data.backups.length})</h3>
+                <div className="card overflow-x-auto">
                   <table className="w-full min-w-[520px] border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#E5E7EB] bg-[#F7F7F8] font-medium text-[#4B5563]">
+                      <tr className="border-b border-[#E3E0D8] bg-[#F5F3EE] font-medium text-[#525866]">
                         <th className="px-4 py-2.5">Backup file</th>
                         <th className="px-4 py-2.5">Size</th>
                         <th className="px-4 py-2.5">Created</th>
                         <th className="px-4 py-2.5 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E5E7EB]">
+                    <tbody className="divide-y divide-[#E3E0D8]">
                       {data.backups.slice(0, 8).map((b) => (
-                        <tr key={b.name} className="bg-white">
-                          <td className="px-4 py-2.5 font-mono text-[#1F2937]">{b.name}</td>
-                          <td className="px-4 py-2.5 text-[#4B5563] tabular-nums">{formatBytes(b.size)}</td>
-                          <td className="px-4 py-2.5 text-[#4B5563] tabular-nums">{formatRelativeDate(b.createdAt)}</td>
+                        <tr key={b.name} className="bg-[#FCFBF8]">
+                          <td className="px-4 py-2.5 font-mono text-[#1B1E24]">{b.name}</td>
+                          <td className="px-4 py-2.5 text-[#525866] tabular-nums">{formatBytes(b.size)}</td>
+                          <td className="px-4 py-2.5 text-[#525866] tabular-nums">{formatRelativeDate(b.createdAt)}</td>
                           <td className="px-4 py-2.5 text-right">
                             <button
                               type="button"
                               onClick={() => void handleRestoreBackup(b.name)}
                               disabled={restoringBackup !== null}
-                              className="inline-flex min-h-[48px] items-center gap-1.5 border border-[#D1D5DB] bg-white px-3 text-xs font-medium text-[#1F2937] hover:bg-[#F7F7F8] disabled:opacity-50"
+                              className="btn btn-secondary min-h-[44px] px-3 text-xs"
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
                               {restoringBackup === b.name ? 'Restoring...' : 'Restore'}
@@ -715,34 +715,34 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
       {/* View Modal */}
       {viewOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2937]/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191E]/50 backdrop-blur-[2px] p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => setViewOpen(false)}
         >
           <div
-            className="flex max-h-[85vh] w-full max-w-2xl flex-col border border-[#E5E7EB] bg-white p-6"
+            className="flex max-h-[85vh] w-full max-w-2xl flex-col card rounded-2xl p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-lg font-semibold text-[#1F2937]">{viewTitle}</h2>
-                <p className="mt-1 break-all font-mono text-xs text-[#6B7280]">{viewPath}</p>
+                <h2 className="text-lg font-semibold text-[#1B1E24]">{viewTitle}</h2>
+                <p className="mt-1 break-all font-mono text-xs text-[#5C6370]">{viewPath}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setViewOpen(false)}
                 aria-label="Close viewer"
-                className="-mr-2 -mt-2 flex min-h-[48px] min-w-[48px] items-center justify-center text-[#4B5563] hover:text-[#1F2937]"
+                className="-mr-2 -mt-2 flex min-h-[48px] min-w-[48px] items-center justify-center text-[#525866] hover:text-[#1B1E24]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="mt-4 flex-1 overflow-auto border border-[#E5E7EB] bg-[#FAFAFA] p-4">
+            <div className="mt-4 flex-1 overflow-auto border border-[#E3E0D8] bg-[#F5F3EE] p-4">
               {viewLoading ? (
-                <p className="text-sm text-[#4B5563]">Loading...</p>
+                <p className="text-sm text-[#525866]">Loading...</p>
               ) : (
-                <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-5 text-[#1F2937]">
+                <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-5 text-[#1B1E24]">
                   {viewContent}
                 </pre>
               )}
@@ -754,7 +754,7 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
       {/* Add Skill Modal */}
       {addSkillOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2937]/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191E]/50 backdrop-blur-[2px] p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby={addSkillTitleId}
@@ -763,11 +763,11 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
           }}
         >
           <div
-            className="max-h-[90vh] w-full max-w-xl overflow-auto border border-[#E5E7EB] bg-white p-6"
+            className="max-h-[90vh] w-full max-w-xl overflow-auto card rounded-2xl p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
-              <h2 id={addSkillTitleId} className="text-lg font-semibold text-[#1F2937]">
+              <h2 id={addSkillTitleId} className="text-lg font-semibold text-[#1B1E24]">
                 Add {agentLabel} skill
               </h2>
               <button
@@ -775,17 +775,17 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                 onClick={() => setAddSkillOpen(false)}
                 disabled={savingSkill}
                 aria-label="Close dialog"
-                className="-mr-2 -mt-2 flex min-h-[48px] min-w-[48px] items-center justify-center text-[#4B5563]"
+                className="-mr-2 -mt-2 flex min-h-[48px] min-w-[48px] items-center justify-center text-[#525866]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="mt-1 text-xs text-[#4B5563]">
+            <p className="mt-1 text-xs text-[#525866]">
               Writes <span className="font-mono">SKILL.md</span> to <span className="font-mono">{data?.skillsDir}/&lt;id&gt;/SKILL.md</span>. Requires YAML frontmatter with <span className="font-mono">name</span> and <span className="font-mono">description</span>.
             </p>
             <form onSubmit={handleSaveSkill} className="mt-4 space-y-4" noValidate>
               <div>
-                <label htmlFor="skill-id-input" className="block text-sm font-medium text-[#1F2937]">
+                <label htmlFor="skill-id-input" className="block text-sm font-medium text-[#1B1E24]">
                   Skill ID
                 </label>
                 <input
@@ -802,11 +802,11 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                   placeholder="commit-style"
                   autoComplete="off"
                   spellCheck={false}
-                  className="mt-1.5 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+                  className="field font-mono text-sm"
                 />
               </div>
               <div>
-                <label htmlFor="skill-md-input" className="block text-sm font-medium text-[#1F2937]">
+                <label htmlFor="skill-md-input" className="block text-sm font-medium text-[#1B1E24]">
                   SKILL.md
                 </label>
                 <textarea
@@ -815,11 +815,11 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                   onChange={(e) => setSkillContent(e.target.value)}
                   rows={10}
                   spellCheck={false}
-                  className="mt-1.5 w-full border border-[#D1D5DB] bg-[#FAFAFA] p-3 font-mono text-xs leading-5 text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+                  className="mt-1.5 w-full border border-[#8B877E] bg-[#F5F3EE] p-3 font-mono text-xs leading-5 text-[#1B1E24] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10"
                 />
               </div>
               {skillFormErr && (
-                <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+                <p role="alert" className="alert-error">
                   {skillFormErr}
                 </p>
               )}
@@ -828,14 +828,14 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                   type="button"
                   onClick={() => setAddSkillOpen(false)}
                   disabled={savingSkill}
-                  className="min-h-[48px] border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937]"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingSkill}
-                  className="min-h-[48px] bg-[#D91E2A] px-5 text-sm font-medium text-white hover:bg-[#B91721] disabled:opacity-50"
+                  className="btn btn-primary"
                 >
                   {savingSkill ? 'Saving...' : 'Save skill'}
                 </button>
@@ -848,7 +848,7 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
       {/* Add Plugin Modal (with mandatory code-execution warning) */}
       {addPluginOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2937]/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191E]/50 backdrop-blur-[2px] p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby={addPluginTitleId}
@@ -857,11 +857,11 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
           }}
         >
           <div
-            className="max-h-[90vh] w-full max-w-xl overflow-auto border border-[#E5E7EB] bg-white p-6"
+            className="max-h-[90vh] w-full max-w-xl overflow-auto card rounded-2xl p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
-              <h2 id={addPluginTitleId} className="text-lg font-semibold text-[#1F2937]">
+              <h2 id={addPluginTitleId} className="text-lg font-semibold text-[#1B1E24]">
                 Add {agentLabel} plugin
               </h2>
               <button
@@ -869,13 +869,13 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                 onClick={() => setAddPluginOpen(false)}
                 disabled={savingPlugin}
                 aria-label="Close dialog"
-                className="-mr-2 -mt-2 flex min-h-[48px] min-w-[48px] items-center justify-center text-[#4B5563]"
+                className="-mr-2 -mt-2 flex min-h-[48px] min-w-[48px] items-center justify-center text-[#525866]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div role="alert" className="mt-3 flex items-start gap-3 border border-[#D91E2A] bg-[#D91E2A]/5 p-4 text-xs leading-5 text-[#991B1B]">
+            <div role="alert" className="mt-3 flex items-start gap-3 border border-[#D91E2A] bg-[#D91E2A]/5 p-4 text-xs leading-5 text-[#B91C1C]">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <p>
                 <strong>Warning: this can execute code.</strong> Adding a plugin allows arbitrary JavaScript/TypeScript, hooks, or MCP servers to run inside <span className="font-mono">redline-sandbox</span> with access to your project files and agent environment.
@@ -891,8 +891,8 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                       onClick={() => setOcPluginKind('local_file')}
                       className={`min-h-[48px] flex-1 border text-sm font-medium ${
                         ocPluginKind === 'local_file'
-                          ? 'border-[#1F2937] bg-[#1F2937] text-white'
-                          : 'border-[#D1D5DB] bg-white text-[#1F2937]'
+                          ? 'border-[#1B1E24] bg-[#1B1E24] text-white'
+                          : 'border-[#8B877E] bg-[#FCFBF8] text-[#1B1E24]'
                       }`}
                     >
                       Local JS/TS file
@@ -902,8 +902,8 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                       onClick={() => setOcPluginKind('package')}
                       className={`min-h-[48px] flex-1 border text-sm font-medium ${
                         ocPluginKind === 'package'
-                          ? 'border-[#1F2937] bg-[#1F2937] text-white'
-                          : 'border-[#D1D5DB] bg-white text-[#1F2937]'
+                          ? 'border-[#1B1E24] bg-[#1B1E24] text-white'
+                          : 'border-[#8B877E] bg-[#FCFBF8] text-[#1B1E24]'
                       }`}
                     >
                       Package in opencode.json
@@ -912,7 +912,7 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
 
                   {ocPluginKind === 'package' ? (
                     <div>
-                      <label htmlFor="oc-pkg-spec" className="block text-sm font-medium text-[#1F2937]">
+                      <label htmlFor="oc-pkg-spec" className="block text-sm font-medium text-[#1B1E24]">
                         Package name or path
                       </label>
                       <input
@@ -922,13 +922,13 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                         onChange={(e) => setPluginPackageSpec(e.target.value)}
                         placeholder="@scope/opencode-plugin"
                         spellCheck={false}
-                        className="mt-1.5 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+                        className="field font-mono text-sm"
                       />
                     </div>
                   ) : (
                     <>
                       <div>
-                        <label htmlFor="oc-plugin-file" className="block text-sm font-medium text-[#1F2937]">
+                        <label htmlFor="oc-plugin-file" className="block text-sm font-medium text-[#1B1E24]">
                           Filename (.js, .mjs, .cjs, or .ts)
                         </label>
                         <input
@@ -938,11 +938,11 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                           onChange={(e) => setPluginFileName(e.target.value)}
                           placeholder="my-plugin.ts"
                           spellCheck={false}
-                          className="mt-1.5 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+                          className="field font-mono text-sm"
                         />
                       </div>
                       <div>
-                        <label htmlFor="oc-plugin-code" className="block text-sm font-medium text-[#1F2937]">
+                        <label htmlFor="oc-plugin-code" className="block text-sm font-medium text-[#1B1E24]">
                           Module code
                         </label>
                         <textarea
@@ -951,7 +951,7 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                           onChange={(e) => setPluginContent(e.target.value)}
                           rows={8}
                           spellCheck={false}
-                          className="mt-1.5 w-full border border-[#D1D5DB] bg-[#FAFAFA] p-3 font-mono text-xs leading-5 text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+                          className="mt-1.5 w-full border border-[#8B877E] bg-[#F5F3EE] p-3 font-mono text-xs leading-5 text-[#1B1E24] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10"
                         />
                       </div>
                     </>
@@ -960,7 +960,7 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
               ) : (
                 <>
                   <div>
-                    <label htmlFor="agy-plugin-id" className="block text-sm font-medium text-[#1F2937]">
+                    <label htmlFor="agy-plugin-id" className="block text-sm font-medium text-[#1B1E24]">
                       Plugin ID
                     </label>
                     <input
@@ -976,11 +976,11 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                       }}
                       placeholder="my-agy-plugin"
                       spellCheck={false}
-                      className="mt-1.5 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+                      className="field font-mono text-sm"
                     />
                   </div>
                   <div>
-                    <label htmlFor="agy-plugin-json" className="block text-sm font-medium text-[#1F2937]">
+                    <label htmlFor="agy-plugin-json" className="block text-sm font-medium text-[#1B1E24]">
                       plugin.json manifest
                     </label>
                     <textarea
@@ -989,13 +989,13 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                       onChange={(e) => setPluginContent(e.target.value)}
                       rows={8}
                       spellCheck={false}
-                      className="mt-1.5 w-full border border-[#D1D5DB] bg-[#FAFAFA] p-3 font-mono text-xs leading-5 text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+                      className="mt-1.5 w-full border border-[#8B877E] bg-[#F5F3EE] p-3 font-mono text-xs leading-5 text-[#1B1E24] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10"
                     />
                   </div>
                 </>
               )}
 
-              <label className="flex cursor-pointer items-start gap-3 border border-[#D1D5DB] bg-[#F7F7F8] p-3.5 text-sm text-[#1F2937]">
+              <label className="flex cursor-pointer items-start gap-3 border border-[#8B877E] bg-[#F5F3EE] p-3.5 text-sm text-[#1B1E24]">
                 <input
                   type="checkbox"
                   checked={ackCodeRisk}
@@ -1006,7 +1006,7 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
               </label>
 
               {pluginFormErr && (
-                <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+                <p role="alert" className="alert-error">
                   {pluginFormErr}
                 </p>
               )}
@@ -1016,14 +1016,14 @@ export function ExtensionsView({ onUnauthorized }: ExtensionsViewProps) {
                   type="button"
                   onClick={() => setAddPluginOpen(false)}
                   disabled={savingPlugin}
-                  className="min-h-[48px] border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937]"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingPlugin || !ackCodeRisk}
-                  className="min-h-[48px] bg-[#1F2937] px-5 text-sm font-medium text-white hover:bg-[#111827] disabled:cursor-not-allowed disabled:opacity-45"
+                  className="btn btn-primary"
                 >
                   {savingPlugin ? 'Adding...' : 'Install plugin'}
                 </button>

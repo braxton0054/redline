@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Menu, X } from 'lucide-react';
+import {
+  Activity,
+  Blocks,
+  Ellipsis,
+  FolderKanban,
+  GitBranch,
+  MessageSquare,
+  MonitorPlay,
+  Settings,
+  X,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { AuthView } from './components/AuthView';
 import { ChatView } from './components/ChatView';
 import { ExtensionsView } from './components/ExtensionsView';
@@ -24,14 +35,14 @@ import type {
   SettingsResponse,
 } from './shared/types';
 
-const NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
-  { id: 'chat', label: 'Chat' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'preview', label: 'Preview' },
-  { id: 'git', label: 'Git' },
-  { id: 'extensions', label: 'Skills' },
-  { id: 'settings', label: 'Settings' },
-  { id: 'system', label: 'Sandbox' },
+const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: LucideIcon; primary?: boolean }> = [
+  { id: 'chat', label: 'Chat', icon: MessageSquare, primary: true },
+  { id: 'projects', label: 'Projects', icon: FolderKanban, primary: true },
+  { id: 'preview', label: 'Preview', icon: MonitorPlay },
+  { id: 'git', label: 'Git', icon: GitBranch, primary: true },
+  { id: 'extensions', label: 'Skills', icon: Blocks },
+  { id: 'settings', label: 'Settings', icon: Settings, primary: true },
+  { id: 'system', label: 'Sandbox', icon: Activity },
 ];
 
 const PROJECT_NAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,62}$/;
@@ -168,6 +179,10 @@ export default function App() {
   }, [authStatus?.authenticated, refreshSandboxData]);
 
   useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [activeNav]);
+
+  useEffect(() => {
     if (!newProjectOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !creatingProject) {
@@ -269,31 +284,39 @@ export default function App() {
     setMobileMenuOpen(false);
   }
 
+  const sandboxOnline = Boolean(health) && !sandboxError;
+  const agyConnected = Boolean(agyStatus?.signedIn);
+  const primaryMobileNav = NAV_ITEMS.filter((item) => item.primary);
+  const moreMobileNav = NAV_ITEMS.filter((item) => !item.primary);
+
   if (authLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-white px-6">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F4F3EF] px-6">
         <RedlineMark />
-        <p className="mt-4 text-sm text-[#4B5563]">Loading Redline...</p>
+        <p className="mt-5 flex items-center gap-2 text-sm text-[#525866]" role="status">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-[#D91E2A]" aria-hidden="true" />
+          Loading your workspace...
+        </p>
       </div>
     );
   }
 
   if (authError && !authStatus) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-white px-6">
-        <div className="w-full max-w-sm">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F4F3EF] px-6">
+        <div className="card w-full max-w-md p-8">
           <RedlineMark />
-          <h1 className="mt-8 text-xl font-semibold text-[#1F2937]">Server unavailable</h1>
-          <p className="mt-2 text-sm leading-6 text-[#4B5563]">{authError}</p>
+          <h1 className="mt-8 text-xl font-semibold tracking-[-0.02em] text-[#1B1E24]">Server unavailable</h1>
+          <p className="mt-2 text-sm leading-6 text-[#525866]">{authError}</p>
           <button
             type="button"
             onClick={() => {
               setAuthLoading(true);
               void loadAuthStatus();
             }}
-            className="mt-6 min-h-[48px] w-full bg-[#D91E2A] px-5 text-sm font-medium text-white transition-colors hover:bg-[#B91721]"
+            className="btn btn-primary mt-6 w-full"
           >
-            Retry
+            Retry connection
           </button>
         </div>
       </div>
@@ -310,74 +333,42 @@ export default function App() {
     );
   }
 
+  const activeLabel = NAV_ITEMS.find((item) => item.id === activeNav)?.label || 'Chat';
+
   return (
-    <div className="flex min-h-screen flex-col bg-white text-[#1F2937] lg:flex-row">
-      {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex min-h-[64px] items-center justify-between border-b border-[#E5E7EB] bg-white px-4 lg:hidden">
-        <RedlineMark compact />
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen((prev) => !prev)}
-          aria-expanded={mobileMenuOpen}
-          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className="flex min-h-[48px] min-w-[48px] items-center justify-center text-[#1F2937]"
-        >
-          {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
-      </header>
-
-      {/* Mobile Nav Drawer */}
-      {mobileMenuOpen && (
-        <nav
-          aria-label="Mobile navigation"
-          className="border-b border-[#E5E7EB] bg-white px-4 py-3 lg:hidden"
-        >
-          <ul className="space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const active = activeNav === item.id;
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate(item.id)}
-                    aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-[48px] w-full items-center px-3 text-left text-sm font-medium transition-colors ${
-                      active
-                        ? 'bg-[#F7F7F8] text-[#D91E2A]'
-                        : 'text-[#4B5563] hover:bg-[#F7F7F8] hover:text-[#1F2937]'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      )}
-
+    <div className="flex min-h-screen bg-[#F4F3EF] text-[#1B1E24]">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-[236px] shrink-0 flex-col border-r border-[#E5E7EB] bg-white lg:flex">
-        <div className="flex min-h-[72px] items-center border-b border-[#E5E7EB] px-6">
-          <RedlineMark />
+      <aside className="hidden w-[248px] shrink-0 flex-col bg-[#17191E] text-[#F4F1EA] lg:sticky lg:top-0 lg:flex lg:h-screen">
+        <div className="px-6 pb-5 pt-7">
+          <RedlineMark tone="light" />
         </div>
+        <div className="mx-6 h-px bg-[#FCFBF8]/10" />
 
-        <nav aria-label="Primary navigation" className="flex-1 px-4 py-6">
+        <nav aria-label="Primary navigation" className="flex-1 px-3 py-6">
+          <p className="eyebrow px-3 pb-2 text-[#9CA0AA]">Workspace</p>
           <ul className="space-y-1">
             {NAV_ITEMS.map((item) => {
               const active = activeNav === item.id;
+              const Icon = item.icon;
               return (
                 <li key={item.id}>
                   <button
                     type="button"
                     onClick={() => handleNavigate(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-[48px] w-full items-center whitespace-nowrap px-4 text-left text-sm font-medium transition-colors ${
+                    className={`relative flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors ${
                       active
-                        ? 'bg-[#F7F7F8] text-[#D91E2A]'
-                        : 'text-[#4B5563] hover:bg-[#F7F7F8] hover:text-[#1F2937]'
+                        ? 'bg-[#FCFBF8]/10 text-white'
+                        : 'text-[#B6BAC4] hover:bg-[#FCFBF8]/5 hover:text-white'
                     }`}
                   >
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#D91E2A]"
+                      />
+                    )}
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#FF8A92]' : 'text-[#8F95A1]'}`} aria-hidden="true" />
                     {item.label}
                   </button>
                 </li>
@@ -386,120 +377,277 @@ export default function App() {
           </ul>
         </nav>
 
-        <div className="border-t border-[#E5E7EB] px-6 py-5 text-xs text-[#6B7280]">
-          Single-user instance
+        <div className="border-t border-white/10 p-4">
+          <p className="eyebrow px-2 pb-2 text-[#9CA0AA]">Runtime</p>
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => handleNavigate('system')}
+              className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-2 text-left transition-colors hover:bg-[#FCFBF8]/5"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 shrink-0 rounded-full ${sandboxOnline ? 'bg-[#4ADE80]' : 'bg-[#F87171]'}`}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-medium text-[#F4F1EA]">Sandbox</span>
+                <span className="block truncate text-[11px] text-[#9CA0AA]">
+                  {sandboxOnline ? 'Connected' : 'Unavailable'}
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate('settings')}
+              className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-2 text-left transition-colors hover:bg-[#FCFBF8]/5"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 shrink-0 rounded-full ${agyConnected ? 'bg-[#4ADE80]' : 'bg-[#FBBF24]'}`}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-medium text-[#F4F1EA]">Antigravity</span>
+                <span className="block truncate text-[11px] text-[#9CA0AA]">
+                  {agyConnected ? 'Google connected' : 'Google sign-in needed'}
+                </span>
+              </span>
+            </button>
+          </div>
+          <p className="mt-3 px-2 text-[11px] text-[#9CA0AA]">Single-user instance</p>
         </div>
       </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
-        <div className="mx-auto w-full max-w-[1160px]">
-          {activeNav === 'chat' && (
-            <ChatView
-              projects={projects}
-              selectedProject={selectedProject}
-              defaultAgent={defaultAgent}
-              sandboxError={sandboxError}
-              onSelectProject={setSelectedProject}
-              onOpenNewProject={handleOpenNewProject}
-              onNavigate={handleNavigate}
-              onUnauthorized={() => void loadAuthStatus()}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Mobile Header */}
+        <header className="sticky top-0 z-30 flex min-h-[60px] items-center justify-between bg-[#17191E] px-4 text-white lg:hidden">
+          <RedlineMark compact tone="light" />
+          <button
+            type="button"
+            onClick={() => handleNavigate('system')}
+            className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 text-xs font-medium text-[#DDE0E5] hover:bg-[#FCFBF8]/10"
+            aria-label={`Sandbox ${sandboxOnline ? 'connected' : 'unavailable'}. Open sandbox status.`}
+          >
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 rounded-full ${sandboxOnline ? 'bg-[#4ADE80]' : 'bg-[#F87171]'}`}
             />
-          )}
+            {sandboxOnline ? 'Sandbox online' : 'Sandbox offline'}
+          </button>
+        </header>
 
-          {activeNav === 'projects' && (
-            <ProjectsView
-              projects={projects}
-              workspacePath={workspacePath}
-              loading={sandboxLoading}
-              error={projectsError}
-              onRefresh={() => void refreshSandboxData()}
-              onOpenNewProject={handleOpenNewProject}
-              onOpenProject={(name) => {
-                setSelectedProject(name);
-                setActiveNav('chat');
-              }}
-              onOpenPreview={(name) => {
-                setSelectedProject(name);
-                setActiveNav('preview');
-              }}
-              onProjectDeleted={(name) => {
-                if (selectedProject === name) {
-                  setSelectedProject('');
-                }
-                void refreshSandboxData();
-              }}
-              onUnauthorized={() => void loadAuthStatus()}
-            />
-          )}
+        {/* Main Content */}
+        <main className="flex-1 px-4 pb-28 pt-5 sm:px-7 sm:pt-7 lg:px-10 lg:pb-10 lg:pt-8">
+          <div className="mx-auto w-full max-w-[1200px]">
+            {activeNav === 'chat' && (
+              <ChatView
+                projects={projects}
+                selectedProject={selectedProject}
+                defaultAgent={defaultAgent}
+                agyStatus={agyStatus}
+                sandboxError={sandboxError}
+                onSelectProject={setSelectedProject}
+                onOpenNewProject={handleOpenNewProject}
+                onNavigate={handleNavigate}
+                onUnauthorized={() => void loadAuthStatus()}
+              />
+            )}
 
-          {activeNav === 'preview' && (
-            <PreviewView
-              projects={projects}
-              selectedProject={selectedProject}
-              onSelectProject={setSelectedProject}
-              onOpenNewProject={handleOpenNewProject}
-              onUnauthorized={() => void loadAuthStatus()}
-            />
-          )}
+            {activeNav === 'projects' && (
+              <ProjectsView
+                projects={projects}
+                workspacePath={workspacePath}
+                loading={sandboxLoading}
+                error={projectsError}
+                onRefresh={() => void refreshSandboxData()}
+                onOpenNewProject={handleOpenNewProject}
+                onOpenProject={(name) => {
+                  setSelectedProject(name);
+                  setActiveNav('chat');
+                }}
+                onOpenPreview={(name) => {
+                  setSelectedProject(name);
+                  setActiveNav('preview');
+                }}
+                onProjectDeleted={(name) => {
+                  if (selectedProject === name) {
+                    setSelectedProject('');
+                  }
+                  void refreshSandboxData();
+                }}
+                onUnauthorized={() => void loadAuthStatus()}
+              />
+            )}
 
-          {activeNav === 'git' && (
-            <GitView
-              projects={projects}
-              selectedProject={selectedProject}
-              onSelectProject={setSelectedProject}
-              onProjectCloned={async () => {
-                await refreshSandboxData();
-              }}
-              onNavigate={handleNavigate}
-              onUnauthorized={() => void loadAuthStatus()}
-            />
-          )}
+            {activeNav === 'preview' && (
+              <PreviewView
+                projects={projects}
+                selectedProject={selectedProject}
+                onSelectProject={setSelectedProject}
+                onOpenNewProject={handleOpenNewProject}
+                onUnauthorized={() => void loadAuthStatus()}
+              />
+            )}
 
-          {activeNav === 'extensions' && (
-            <ExtensionsView onUnauthorized={() => void loadAuthStatus()} />
-          )}
+            {activeNav === 'git' && (
+              <GitView
+                projects={projects}
+                selectedProject={selectedProject}
+                onSelectProject={setSelectedProject}
+                onProjectCloned={async () => {
+                  await refreshSandboxData();
+                }}
+                onNavigate={handleNavigate}
+                onUnauthorized={() => void loadAuthStatus()}
+              />
+            )}
 
-          {activeNav === 'settings' && (
-            <SettingsView
-              authStatus={authStatus}
-              onPasswordChanged={(expiresAt, updatedAt) => {
-                setAuthStatus((prev) =>
-                  prev
-                    ? {
-                        ...prev,
-                        activeSessionCount: 1,
-                        sessionExpiresAt: expiresAt,
-                        passwordUpdatedAt: updatedAt,
-                      }
-                    : prev
-                );
-              }}
-              onDefaultAgentChanged={setDefaultAgent}
-              onSignOut={handleSignOut}
-              onRevokeAll={handleRevokeAll}
-              onUnauthorized={() => void loadAuthStatus()}
-            />
-          )}
+            {activeNav === 'extensions' && (
+              <ExtensionsView onUnauthorized={() => void loadAuthStatus()} />
+            )}
 
-          {activeNav === 'system' && (
-            <SystemView
-              health={health}
-              openApiDoc={openApiDoc}
-              agyStatus={agyStatus}
-              loading={sandboxLoading}
-              error={sandboxError}
-              sandboxConfigured={authStatus.sandboxConfigured}
-              onRefresh={() => void refreshSandboxData()}
-            />
-          )}
-        </div>
-      </main>
+            {activeNav === 'settings' && (
+              <SettingsView
+                authStatus={authStatus}
+                onPasswordChanged={(expiresAt, updatedAt) => {
+                  setAuthStatus((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          activeSessionCount: 1,
+                          sessionExpiresAt: expiresAt,
+                          passwordUpdatedAt: updatedAt,
+                        }
+                      : prev
+                  );
+                }}
+                onDefaultAgentChanged={setDefaultAgent}
+                onAgyStatusChanged={setAgyStatus}
+                onSignOut={handleSignOut}
+                onRevokeAll={handleRevokeAll}
+                onUnauthorized={() => void loadAuthStatus()}
+              />
+            )}
+
+            {activeNav === 'system' && (
+              <SystemView
+                health={health}
+                openApiDoc={openApiDoc}
+                agyStatus={agyStatus}
+                loading={sandboxLoading}
+                error={sandboxError}
+                sandboxConfigured={authStatus.sandboxConfigured}
+                onRefresh={() => void refreshSandboxData()}
+              />
+            )}
+          </div>
+        </main>
+
+        {/* Mobile Bottom Navigation */}
+        <nav
+          aria-label="Mobile primary navigation"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-[#D8D5CD] bg-[#FCFBF8]/95 px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur lg:hidden"
+        >
+          <ul className="mx-auto flex max-w-lg items-stretch justify-between gap-1">
+            {primaryMobileNav.map((item) => {
+              const active = activeNav === item.id;
+              const Icon = item.icon;
+              return (
+                <li key={item.id} className="flex-1">
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate(item.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex min-h-[52px] w-full flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-medium transition-colors ${
+                      active ? 'bg-[#FEF2F2] text-[#B91721]' : 'text-[#525866] hover:bg-[#F5F3EE]'
+                    }`}
+                  >
+                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                    {item.label}
+                  </button>
+                </li>
+              );
+            })}
+            <li className="flex-1">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-expanded={mobileMenuOpen}
+                className={`flex min-h-[52px] w-full flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-medium transition-colors ${
+                  mobileMenuOpen || moreMobileNav.some((item) => item.id === activeNav)
+                    ? 'bg-[#FEF2F2] text-[#B91721]'
+                    : 'text-[#525866] hover:bg-[#F5F3EE]'
+                }`}
+              >
+                <Ellipsis className="h-[18px] w-[18px]" aria-hidden="true" />
+                More
+              </button>
+            </li>
+          </ul>
+        </nav>
+
+        {/* Mobile More Sheet */}
+        {mobileMenuOpen && (
+          <div
+            className="fixed inset-0 z-40 flex items-end bg-[#17191E]/50 p-0 lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="More navigation"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            <div
+              className="w-full rounded-t-2xl border-t border-[#E3E0D8] bg-[#FCFBF8] px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-5"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#CFCCC4]" aria-hidden="true" />
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="eyebrow">More</p>
+                  <p className="mt-0.5 text-sm text-[#525866]">Current view: {activeLabel}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Close more navigation"
+                  className="icon-button"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <ul className="mt-4 space-y-2">
+                {moreMobileNav.map((item) => {
+                  const active = activeNav === item.id;
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => handleNavigate(item.id)}
+                        aria-current={active ? 'page' : undefined}
+                        className={`flex min-h-[52px] w-full items-center justify-between rounded-xl border px-4 text-sm font-medium transition-colors ${
+                          active
+                            ? 'border-[#D91E2A]/30 bg-[#FEF2F2] text-[#B91721]'
+                            : 'border-[#E3E0D8] bg-[#FCFBF8] text-[#1B1E24] hover:bg-[#F5F3EE]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                          {item.label}
+                        </span>
+                        {active && <span className="badge badge-error">Current</span>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Create Project Dialog */}
       {newProjectOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2937]/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191E]/50 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby={createTitleId}
@@ -508,31 +656,34 @@ export default function App() {
           }}
         >
           <div
-            className="w-full max-w-md border border-[#E5E7EB] bg-white p-6"
+            className="card w-full max-w-md p-6"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
-              <h2 id={createTitleId} className="text-lg font-semibold text-[#1F2937]">
-                New project folder
-              </h2>
+              <div>
+                <p className="eyebrow">Workspace</p>
+                <h2 id={createTitleId} className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#1B1E24]">
+                  New project folder
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={() => setNewProjectOpen(false)}
                 disabled={creatingProject}
                 aria-label="Close dialog"
-                className="-mr-2 -mt-2 flex min-h-[48px] min-w-[48px] items-center justify-center text-[#4B5563] hover:text-[#1F2937] disabled:opacity-50"
+                className="icon-button -mr-2 -mt-2"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <p className="mt-2 text-sm leading-6 text-[#4B5563]">
-              Creates an empty directory inside <span className="font-mono text-[#1F2937]">/workspace</span> and opens it in Chat.
+            <p className="mt-2 text-sm leading-6 text-[#525866]">
+              Creates an empty directory inside <span className="font-mono text-[#1B1E24]">/workspace</span> and opens it in Chat.
             </p>
 
             <form onSubmit={handleCreateProject} className="mt-5 space-y-5" noValidate>
               <div>
-                <label htmlFor={createInputId} className="block text-sm font-medium text-[#1F2937]">
+                <label htmlFor={createInputId} className="label">
                   Folder name
                 </label>
                 <input
@@ -544,18 +695,15 @@ export default function App() {
                   autoComplete="off"
                   spellCheck={false}
                   autoFocus
-                  className="mt-2 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                  className="field mt-2 font-mono"
                 />
-                <p className="mt-2 text-xs text-[#6B7280]">
+                <p className="mt-2 text-xs leading-5 text-[#5C6370]">
                   Lowercase letters, numbers, dots, underscores, or hyphens.
                 </p>
               </div>
 
               {createProjectError && (
-                <p
-                  role="alert"
-                  className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]"
-                >
+                <p role="alert" className="alert-error">
                   {createProjectError}
                 </p>
               )}
@@ -565,15 +713,11 @@ export default function App() {
                   type="button"
                   onClick={() => setNewProjectOpen(false)}
                   disabled={creatingProject}
-                  className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8] disabled:opacity-50"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  disabled={creatingProject}
-                  className="min-h-[48px] whitespace-nowrap bg-[#D91E2A] px-5 text-sm font-medium text-white transition-colors hover:bg-[#B91721] disabled:opacity-60"
-                >
+                <button type="submit" disabled={creatingProject} className="btn btn-primary">
                   {creatingProject ? 'Creating...' : 'Create and open'}
                 </button>
               </div>

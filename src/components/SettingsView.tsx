@@ -22,6 +22,7 @@ interface SettingsViewProps {
   authStatus: AuthStatus;
   onPasswordChanged: (expiresAt: string, updatedAt: string) => void;
   onDefaultAgentChanged?: (agent: AgentKind) => void;
+  onAgyStatusChanged?: (status: AgyStatus) => void;
   onSignOut: () => Promise<void>;
   onRevokeAll: () => Promise<void>;
   onUnauthorized: () => void;
@@ -35,10 +36,32 @@ const COMMON_PROVIDERS = [
   { id: 'custom', label: 'Custom provider ID' },
 ];
 
+function friendlyAgyError(raw: string | null | undefined): string {
+  const text = (raw || '').trim();
+  if (!text) return 'Google sign-in did not complete. Select Connect Google to try again.';
+  if (/code 130|sigterm|terminated|cancel/i.test(text)) {
+    return 'Sign-in was interrupted. Select Connect Google to start a fresh sign-in.';
+  }
+  if (/timed out/i.test(text)) {
+    return 'Google sign-in timed out. Select Connect Google to try again.';
+  }
+  if (/not signed in|silent auth failed/i.test(text)) {
+    return 'Google did not finish signing in. Paste a fresh authorization code and try again.';
+  }
+  if (/single-line|authorization code|invalid_auth_code/i.test(text)) {
+    return 'Paste the full redirect URL or authorization code on one line.';
+  }
+  if (/no_active_login/i.test(text)) {
+    return 'That sign-in session expired. Select Connect Google to start again.';
+  }
+  return text;
+}
+
 export function SettingsView({
   authStatus,
   onPasswordChanged,
   onDefaultAgentChanged,
+  onAgyStatusChanged,
   onSignOut,
   onRevokeAll,
   onUnauthorized,
@@ -182,6 +205,7 @@ export function SettingsView({
     try {
       const data = await apiRequest<AgyStatus>('/api/agy/status');
       setAgyStatus(data);
+      onAgyStatusChanged?.(data);
       setAgyMode(data.permissions.mode);
       setAgyAllowShell(data.permissions.allowShellInWorkspace);
       if (data.loginFlow.authUrl) {
@@ -197,7 +221,7 @@ export function SettingsView({
     } finally {
       setAgyLoading(false);
     }
-  }, [onUnauthorized]);
+  }, [onAgyStatusChanged, onUnauthorized]);
 
   const loadGitHubStatus = useCallback(
     async (quiet = false) => {
@@ -326,11 +350,9 @@ export function SettingsView({
       if (res.authUrl) {
         setLoginUrl(res.authUrl);
       } else if (res.error) {
-        setLoginErr(res.error);
+        setLoginErr(friendlyAgyError(res.error));
       } else {
-        setLoginErr(
-          res.outputTail || 'agy login started, but no sign-in URL was detected yet. Try again.'
-        );
+        setLoginErr('Could not get a Google sign-in link. Select Connect Google to try again.');
       }
     } catch (err) {
       const apiErr = err as ApiError;
@@ -338,7 +360,7 @@ export function SettingsView({
         onUnauthorized();
         return;
       }
-      setLoginErr(apiErr.error || 'Failed to start Google sign-in.');
+      setLoginErr(friendlyAgyError(apiErr.error || 'Failed to start Google sign-in.'));
     } finally {
       setStartingLogin(false);
     }
@@ -360,19 +382,22 @@ export function SettingsView({
         body: { code: trimmed },
       });
       setAgyStatus(res.status);
+      onAgyStatusChanged?.(res.status);
       setLoginCode('');
       if (res.ok) {
         setLoginUrl(null);
-        setLoginMessage('Connected to Google. Verify the persisted token file below.');
+        setLoginMessage('Connected. Antigravity is ready to use in Chat and Group discussions.');
       } else {
         setLoginErr(
-          res.status.loginFlow.error ||
-            'Code was submitted, but agy login --status still reports signed out.'
+          friendlyAgyError(
+            res.status.loginFlow.error ||
+              'Google did not finish signing in. Paste a fresh authorization code and try again.'
+          )
         );
       }
     } catch (err) {
       const apiErr = err as ApiError;
-      setLoginErr(apiErr.error || 'Failed to submit authorization code.');
+      setLoginErr(friendlyAgyError(apiErr.error || 'Failed to submit authorization code.'));
     } finally {
       setSubmittingCode(false);
     }
@@ -384,6 +409,7 @@ export function SettingsView({
     setLoginErr(null);
     try {
       await apiRequest('/api/agy/login/cancel', { method: 'POST' });
+      await loadAgyStatus();
     } catch {
       // Ignore
     }
@@ -396,6 +422,7 @@ export function SettingsView({
         method: 'POST',
       });
       setAgyStatus(res.status);
+      onAgyStatusChanged?.(res.status);
       setLoginUrl(null);
       setLoginCode('');
       setLoginMessage('Signed out of Google Antigravity CLI.');
@@ -813,22 +840,36 @@ export function SettingsView({
     loginUrl && loginUrl.startsWith('https://') ? loginUrl : null;
 
   return (
-    <div className="space-y-12">
-      <div className="border-b border-[#E5E7EB] pb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#1F2937] sm:text-3xl">
-          Settings
-        </h1>
-        <p className="mt-1 text-sm text-[#4B5563]">
-          Default agent, model per agent, masked API keys, instructions, permissions, resource usage, and account security.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="eyebrow">Workspace configuration</p>
+          <h1 className="mt-1.5 text-[28px] font-semibold leading-tight tracking-[-0.03em] text-[#1B1E24] sm:text-[32px]">
+            Settings
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-6 text-[#525866]">
+            Connect agents and GitHub, manage provider keys, permissions, instructions, and account security.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a href="#section-google" className="btn btn-secondary min-h-[44px] px-3.5">
+            Google Antigravity
+          </a>
+          <a href="#section-github" className="btn btn-secondary min-h-[44px] px-3.5">
+            GitHub
+          </a>
+          <a href="#section-security" className="btn btn-secondary min-h-[44px] px-3.5">
+            Security
+          </a>
+        </div>
+      </header>
 
       {/* Default Agent & Sandbox Resource Usage */}
-      <section aria-label="Default agent" className="space-y-4">
+      <section aria-label="Default agent" className="card space-y-4 p-5 sm:p-6">
         <div>
-          <h2 className="text-base font-semibold text-[#1F2937]">Default agent</h2>
-          <p className="mt-1 text-sm text-[#4B5563]">
-            Used as the starting agent when you open Chat. Persisted across restarts.
+          <h2 className="text-base font-semibold text-[#1B1E24]">Default agent</h2>
+          <p className="mt-1 text-sm text-[#525866]">
+            Used as the starting agent when you open Chat. You can still switch agents per conversation.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -845,10 +886,9 @@ export function SettingsView({
                 type="button"
                 disabled={savingDefaultAgent}
                 onClick={() => void handleSaveDefaultAgent(option.id)}
-                className={`min-h-[48px] whitespace-nowrap border px-5 text-sm font-medium transition-colors disabled:opacity-50 ${
-                  active
-                    ? 'border-[#1F2937] bg-[#1F2937] text-white'
-                    : 'border-[#D1D5DB] bg-white text-[#1F2937] hover:bg-[#F7F7F8]'
+                aria-pressed={active}
+                className={`btn min-h-[48px] ${
+                  active ? 'btn-primary' : 'btn-secondary'
                 }`}
               >
                 {option.label}
@@ -857,279 +897,349 @@ export function SettingsView({
           })}
         </div>
         {defaultAgentErr && (
-          <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+          <p role="alert" className="alert-error">
             {defaultAgentErr}
           </p>
         )}
         {defaultAgentMsg && (
-          <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
+          <p role="status" className="alert-success">
             {defaultAgentMsg}
           </p>
         )}
       </section>
 
       {/* Google Antigravity CLI (agy) */}
-      <section aria-label="Google Antigravity CLI" className="space-y-6 border-t border-[#E5E7EB] pt-10">
-        <div>
-          <h2 className="text-base font-semibold text-[#1F2937]">Google Antigravity (agy)</h2>
-          <p className="mt-1 text-sm text-[#4B5563]">
-            Connect your Google account via headless <span className="font-mono text-[#1F2937]">agy login --no-browser</span> and control permissions inside <span className="font-mono text-[#1F2937]">/workspace</span>.
-          </p>
+      <section
+        id="section-google"
+        aria-label="Google Antigravity"
+        className="card scroll-mt-24 overflow-hidden"
+      >
+        <div className="flex flex-col gap-4 border-b border-[#E3E0D8] px-6 py-5 sm:flex-row sm:items-start sm:justify-between sm:px-7">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base font-semibold text-[#1B1E24]">Google Antigravity</h2>
+              <span className="rounded-full border border-[#E3E0D8] bg-[#F5F3EE] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#5C6370]">
+                agy
+              </span>
+            </div>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-[#525866]">
+              Sign in with Google once to run Antigravity inside Chat and Group discussions. Credentials are saved securely in the sandbox volume.
+            </p>
+          </div>
+          {agyStatus && (
+            <span
+              className={`inline-flex w-fit shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${
+                agyStatus.installed && agyStatus.signedIn
+                  ? 'border-[#15803d]/25 bg-[#F0FDF4] text-[#166534]'
+                  : 'border-[#8B877E] bg-[#F5F3EE] text-[#525866]'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  agyStatus.installed && agyStatus.signedIn ? 'bg-[#16A34A]' : 'bg-[#9CA3AF]'
+                }`}
+              />
+              {!agyStatus.installed
+                ? 'Not installed'
+                : agyStatus.signedIn
+                  ? 'Connected'
+                  : 'Not connected'}
+            </span>
+          )}
         </div>
 
-        {agyLoading ? (
-          <div className="h-28 animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
-        ) : agyError ? (
-          <div role="alert" className="border border-[#D91E2A]/30 bg-white p-5 text-sm text-[#4B5563]">
-            <p className="font-medium text-[#D91E2A]">Sandbox unreachable</p>
-            <p className="mt-1">{agyError}</p>
-          </div>
-        ) : agyStatus ? (
-          <div className="space-y-6">
-            <dl className="divide-y divide-[#E5E7EB] border border-[#E5E7EB] bg-white text-sm">
-              <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:justify-between">
-                <dt className="text-[#4B5563]">Status</dt>
-                <dd className="font-medium text-[#1F2937]">
-                  {!agyStatus.installed
-                    ? 'Not installed'
-                    : agyStatus.signedIn
-                      ? 'Connected to Google'
-                      : 'Not connected'}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:justify-between">
-                <dt className="text-[#4B5563]">CLI version</dt>
-                <dd className="font-mono text-xs text-[#1F2937]">
-                  {agyStatus.version || agyStatus.checkError || '—'}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:justify-between">
-                <dt className="text-[#4B5563]">System keyring (D-Bus)</dt>
-                <dd className="font-mono text-xs text-[#1F2937]">
-                  {agyStatus.hasDbusSession ? 'Detected' : 'Absent (uses ~/.gemini file fallback)'}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:justify-between">
-                <dt className="text-[#4B5563]">Persisted token candidates</dt>
-                <dd className="font-mono text-xs text-[#1F2937]">
-                  {agyStatus.tokenCandidates.length > 0
-                    ? agyStatus.tokenCandidates.join(' · ')
-                    : 'None detected yet'}
-                </dd>
-              </div>
-              {agyStatus.persistedFiles.length > 0 && (
-                <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:justify-between">
-                  <dt className="text-[#4B5563]">Files in ~/.gemini</dt>
-                  <dd className="font-mono text-xs text-[#4B5563]">
-                    {agyStatus.persistedFiles
-                      .slice(0, 8)
-                      .map((f) => `${f.path} (${formatBytes(f.size)})`)
-                      .join(' · ')}
-                  </dd>
+        <div className="space-y-6 px-6 py-6 sm:px-7">
+          {agyLoading && !agyStatus ? (
+            <div className="h-28 animate-pulse rounded-xl border border-[#E3E0D8] bg-[#F5F3EE]" />
+          ) : agyError ? (
+            <div role="alert" className="rounded-xl border border-[#D91E2A]/25 bg-[#FEF2F2] p-5 text-sm text-[#B91C1C]">
+              <p className="font-medium">Could not reach the sandbox</p>
+              <p className="mt-1 text-[#7F1D1D]">{agyError}</p>
+            </div>
+          ) : agyStatus ? (
+            <>
+              {!agyStatus.installed ? (
+                <p role="alert" className="rounded-xl border border-[#E0A11A]/35 bg-[#FFF8E8] px-4 py-3 text-sm text-[#7A4B00]">
+                  Antigravity CLI is not installed in this sandbox. Redeploy with <span className="font-mono">INSTALL_AGY=true</span>.
+                </p>
+              ) : agyStatus.signedIn ? (
+                <div className="flex flex-col gap-4 rounded-xl border border-[#E3E0D8] bg-[#F5F3EE] p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm font-semibold text-[#1B1E24]">Connected to Google</p>
+                    <p className="mt-1 text-sm text-[#525866]">
+                      Antigravity is ready. Pick <span className="font-medium text-[#1B1E24]">Antigravity</span> in Chat, or use Group mode with OpenCode.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmLogoutAgyOpen(true)}
+                    className="min-h-[44px] shrink-0 whitespace-nowrap rounded-lg border border-[#D91E2A]/40 bg-[#FCFBF8] px-4 text-sm font-medium text-[#B91721] transition-colors hover:bg-[#FEF2F2]"
+                  >
+                    Disconnect Google
+                  </button>
                 </div>
-              )}
-            </dl>
-
-            {agyStatus.keyringWarning && (
-              <p className="border border-[#E5E7EB] bg-[#F7F7F8] px-4 py-3 text-xs leading-5 text-[#4B5563]">
-                {agyStatus.keyringWarning}
-              </p>
-            )}
-
-            {loginMessage && (
-              <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
-                {loginMessage}
-              </p>
-            )}
-
-            {loginErr && (
-              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
-                {loginErr}
-              </p>
-            )}
-
-            {/* Login Controls */}
-            <div className="flex flex-wrap gap-3">
-              {agyStatus.signedIn ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmLogoutAgyOpen(true)}
-                  className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-white px-5 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5"
-                >
-                  Log out
-                </button>
               ) : (
-                <>
+                <div className="flex flex-col gap-4 rounded-xl border border-[#E3E0D8] bg-[#F5F3EE] p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm font-semibold text-[#1B1E24]">Not connected</p>
+                    <p className="mt-1 text-sm text-[#525866]">
+                      Connect your Google account to use Antigravity. You&apos;ll open Google&apos;s sign-in page, then paste the code back here.
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => void handleStartGoogleLogin()}
-                    disabled={!agyStatus.installed || startingLogin}
-                    className="min-h-[48px] whitespace-nowrap bg-[#D91E2A] px-6 text-sm font-medium text-white transition-colors hover:bg-[#B91721] disabled:cursor-not-allowed disabled:opacity-45"
+                    disabled={startingLogin}
+                    className="min-h-[44px] shrink-0 whitespace-nowrap rounded-lg bg-[#D91E2A] px-5 text-sm font-medium text-white transition-colors hover:bg-[#B91721] disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {startingLogin ? 'Starting Google sign-in...' : 'Connect Google'}
+                    {startingLogin ? 'Opening Google...' : 'Connect Google'}
                   </button>
+                </div>
+              )}
+
+              {loginMessage && (
+                <p role="status" className="rounded-xl border border-[#15803d]/25 bg-[#F0FDF4] px-4 py-3 text-sm text-[#166534]">
+                  {loginMessage}
+                </p>
+              )}
+
+              {loginErr && (
+                <div role="alert" className="rounded-xl border border-[#D91E2A]/25 bg-[#FEF2F2] px-4 py-3 text-sm text-[#B91C1C]">
+                  <p>{friendlyAgyError(loginErr)}</p>
                   {safeLoginUrl && (
                     <button
                       type="button"
-                      onClick={() => void handleCancelGoogleLogin()}
-                      className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+                      onClick={() => void handleStartGoogleLogin()}
+                      disabled={startingLogin}
+                      className="mt-2 text-sm font-medium text-[#B91721] underline underline-offset-2 disabled:opacity-50"
                     >
-                      Cancel login
+                      Start a fresh sign-in
                     </button>
                   )}
-                </>
+                </div>
               )}
-            </div>
 
-            {safeLoginUrl && (
-              <div className="space-y-4 border border-[#E5E7EB] bg-[#F7F7F8] p-5">
-                <div>
-                  <p className="text-sm font-semibold text-[#1F2937]">
-                    1. Open the Google sign-in URL
-                  </p>
-                  <p className="mt-1 break-all font-mono text-xs text-[#4B5563]">
-                    {safeLoginUrl}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-3">
-                    <a
-                      href={safeLoginUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                      Open sign-in page
-                    </a>
+              {safeLoginUrl && (
+                <div className="space-y-5 rounded-xl border border-[#8B877E] bg-[#FCFBF8] p-5">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1B1E24] text-xs font-semibold text-white">1</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-[#1B1E24]">Open the Google sign-in page</p>
+                      <p className="mt-1 text-sm leading-6 text-[#525866]">
+                        Sign in with the Google account that has Antigravity access. Google will redirect to an Antigravity callback page.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2.5">
+                        <a
+                          href={safeLoginUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#1B1E24] px-4 text-sm font-medium text-white transition-colors hover:bg-[#17191E]"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                          Open Google sign-in
+                        </a>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(safeLoginUrl);
+                              setCopiedUrl(true);
+                              setTimeout(() => setCopiedUrl(false), 2000);
+                            } catch {
+                              setCopiedUrl(false);
+                            }
+                          }}
+                          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#8B877E] bg-[#FCFBF8] px-4 text-sm font-medium text-[#1B1E24] transition-colors hover:bg-[#F5F3EE]"
+                        >
+                          <Copy className="h-4 w-4" />
+                          {copiedUrl ? 'Copied' : 'Copy link'}
+                        </button>
+                      </div>
+                      <details className="mt-3">
+                        <summary className="cursor-pointer text-xs font-medium text-[#525866] hover:text-[#1B1E24]">
+                          Show full sign-in URL
+                        </summary>
+                        <p className="mt-2 break-all rounded-lg bg-[#F5F3EE] p-3 font-mono text-[11px] leading-5 text-[#525866]">
+                          {safeLoginUrl}
+                        </p>
+                      </details>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleSubmitGoogleCode} className="flex items-start gap-3 border-t border-[#E3E0D8] pt-5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1B1E24] text-xs font-semibold text-white">2</span>
+                    <div className="min-w-0 flex-1 space-y-3">
+                      <div>
+                        <label htmlFor="agy-auth-code" className="block text-sm font-semibold text-[#1B1E24]">
+                          Paste the code or full callback URL from Google
+                        </label>
+                        <p className="mt-0.5 text-xs leading-5 text-[#525866]">
+                          Copy the address bar URL from the page Google opened, or just the authorization code. Both work.
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-2.5 sm:flex-row">
+                        <input
+                          id="agy-auth-code"
+                          type="text"
+                          value={loginCode}
+                          onChange={(event) => setLoginCode(event.target.value)}
+                          autoComplete="off"
+                          spellCheck={false}
+                          maxLength={4096}
+                          placeholder="Paste authorization code or https://antigravity.google/oauth-callback?..."
+                          className="min-h-[44px] w-full flex-1 rounded-lg border border-[#8B877E] bg-[#FCFBF8] px-3.5 font-mono text-xs text-[#1B1E24] placeholder:text-[#9CA3AF] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
+                        />
+                        <button
+                          type="submit"
+                          disabled={submittingCode || !loginCode.trim()}
+                          className="min-h-[44px] shrink-0 whitespace-nowrap rounded-lg bg-[#D91E2A] px-5 text-sm font-medium text-white transition-colors hover:bg-[#B91721] disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          {submittingCode ? 'Connecting...' : 'Finish sign-in'}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+
+                  <div className="border-t border-[#E3E0D8] pt-4">
                     <button
                       type="button"
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(safeLoginUrl);
-                          setCopiedUrl(true);
-                          setTimeout(() => setCopiedUrl(false), 2000);
-                        } catch {
-                          setCopiedUrl(false);
-                        }
-                      }}
-                      className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+                      onClick={() => void handleCancelGoogleLogin()}
+                      className="text-sm font-medium text-[#525866] underline underline-offset-2 hover:text-[#1B1E24]"
                     >
-                      <Copy className="h-4 w-4" />
-                      {copiedUrl ? 'Copied' : 'Copy URL'}
+                      Cancel sign-in
                     </button>
                   </div>
                 </div>
+              )}
 
-                <form onSubmit={handleSubmitGoogleCode} className="space-y-3 border-t border-[#E5E7EB] pt-4">
-                  <label htmlFor="agy-auth-code" className="block text-sm font-semibold text-[#1F2937]">
-                    2. Paste the authorization code from Google
-                  </label>
-                  <input
-                    id="agy-auth-code"
-                    type="text"
-                    value={loginCode}
-                    onChange={(event) => setLoginCode(event.target.value)}
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder="Paste code here"
-                    className="min-h-[48px] w-full max-w-lg border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
-                  />
-                  <div>
-                    <button
-                      type="submit"
-                      disabled={submittingCode || !loginCode.trim()}
-                      className="min-h-[48px] whitespace-nowrap border border-[#1F2937] bg-[#1F2937] px-5 text-sm font-medium text-white hover:bg-[#111827] disabled:opacity-45"
-                    >
-                      {submittingCode ? 'Verifying code...' : 'Submit code'}
-                    </button>
+              <details className="rounded-xl border border-[#E3E0D8] bg-[#F5F3EE] px-4 py-3 text-sm">
+                <summary className="cursor-pointer select-none font-medium text-[#525866] hover:text-[#1B1E24]">
+                  Connection diagnostics
+                </summary>
+                <dl className="mt-4 divide-y divide-[#E3E0D8] border-t border-[#E3E0D8] text-xs">
+                  <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between">
+                    <dt className="text-[#5C6370]">CLI version</dt>
+                    <dd className="font-mono text-[#1B1E24]">{agyStatus.version || agyStatus.checkError || '—'}</dd>
                   </div>
-                </form>
-              </div>
-            )}
+                  <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between">
+                    <dt className="text-[#5C6370]">Status note</dt>
+                    <dd className="break-all font-mono text-[#525866]">{agyStatus.statusNote || '—'}</dd>
+                  </div>
+                  <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between">
+                    <dt className="text-[#5C6370]">Token storage</dt>
+                    <dd className="font-mono text-[#525866]">
+                      {agyStatus.hasDbusSession ? 'System keyring (D-Bus)' : 'File fallback in ~/.gemini'}
+                    </dd>
+                  </div>
+                  <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between">
+                    <dt className="text-[#5C6370]">Persisted token candidates</dt>
+                    <dd className="break-all font-mono text-[#525866]">
+                      {agyStatus.tokenCandidates.length > 0
+                        ? agyStatus.tokenCandidates.join(' · ')
+                        : 'None detected yet'}
+                    </dd>
+                  </div>
+                  {agyStatus.persistedFiles.length > 0 && (
+                    <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between">
+                      <dt className="text-[#5C6370]">Files in ~/.gemini</dt>
+                      <dd className="break-all font-mono text-[#525866]">
+                        {agyStatus.persistedFiles
+                          .slice(0, 8)
+                          .map((f) => `${f.path} (${formatBytes(f.size)})`)
+                          .join(' · ')}
+                      </dd>
+                    </div>
+                  )}
+                  {agyStatus.keyringWarning && (
+                    <div className="py-2.5 text-[#525866]">{agyStatus.keyringWarning}</div>
+                  )}
+                </dl>
+              </details>
 
-            {/* Antigravity Headless Permissions */}
-            <form onSubmit={handleSaveAgyPermissions} className="max-w-lg space-y-4 border-t border-[#E5E7EB] pt-6">
-              <div>
-                <h3 className="text-sm font-semibold text-[#1F2937]">
-                  Headless permissions (scoped to /workspace)
-                </h3>
-                <p className="mt-1 text-xs leading-5 text-[#4B5563]">
-                  Headless <span className="font-mono">agy -p</span> denies shell commands by default. File read/write rules stay restricted to <span className="font-mono">/workspace/</span>.
-                </p>
-              </div>
+              {/* Antigravity Headless Permissions */}
+              <form onSubmit={handleSaveAgyPermissions} className="max-w-xl space-y-4 rounded-xl border border-[#E3E0D8] p-5">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#1B1E24]">Headless permissions</h3>
+                  <p className="mt-1 text-xs leading-5 text-[#525866]">
+                    Controls how <span className="font-mono">agy -p</span> acts in Chat. File read/write rules stay restricted to <span className="font-mono">/workspace/</span>.
+                  </p>
+                </div>
 
-              <div>
-                <label htmlFor="agy-mode-select" className="block text-sm font-medium text-[#1F2937]">
-                  Execution mode
+                <div>
+                  <label htmlFor="agy-mode-select" className="block text-sm font-medium text-[#1B1E24]">
+                    Execution mode
+                  </label>
+                  <select
+                    id="agy-mode-select"
+                    value={agyMode}
+                    onChange={(event) => setAgyMode(event.target.value as AgyPermissionsConfig['mode'])}
+                    className="mt-2 min-h-[44px] w-full rounded-lg border border-[#8B877E] bg-[#FCFBF8] px-3.5 text-sm text-[#1B1E24] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
+                  >
+                    <option value="accept-edits">accept-edits · write files in /workspace</option>
+                    <option value="auto">auto · safe reversible actions</option>
+                    <option value="plan">plan · read-only planning</option>
+                  </select>
+                </div>
+
+                <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-lg border border-[#E3E0D8] bg-[#F5F3EE] px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={agyAllowShell}
+                    onChange={(event) => setAgyAllowShell(event.target.checked)}
+                    className="h-5 w-5 accent-[#D91E2A]"
+                  />
+                  <span className="text-sm text-[#1B1E24]">
+                    Allow shell commands inside <span className="font-mono">/workspace</span>
+                  </span>
                 </label>
-                <select
-                  id="agy-mode-select"
-                  value={agyMode}
-                  onChange={(event) => setAgyMode(event.target.value as AgyPermissionsConfig['mode'])}
-                  className="mt-2 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 text-sm text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+
+                {permsErr && (
+                  <p role="alert" className="rounded-lg border border-[#D91E2A]/25 bg-[#FEF2F2] px-4 py-3 text-sm text-[#B91C1C]">
+                    {permsErr}
+                  </p>
+                )}
+                {permsMessage && (
+                  <p role="status" className="rounded-lg border border-[#15803d]/25 bg-[#F0FDF4] px-4 py-3 text-sm text-[#166534]">
+                    {permsMessage}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={savingPerms}
+                  className="min-h-[44px] whitespace-nowrap rounded-lg border border-[#8B877E] bg-[#FCFBF8] px-4 text-sm font-medium text-[#1B1E24] transition-colors hover:bg-[#F5F3EE] disabled:opacity-60"
                 >
-                  <option value="accept-edits">accept-edits (write files in /workspace)</option>
-                  <option value="auto">auto (safe reversible actions)</option>
-                  <option value="plan">plan (read-only planning)</option>
-                </select>
-              </div>
-
-              <label className="flex min-h-[48px] cursor-pointer items-center gap-3 border border-[#E5E7EB] bg-[#F7F7F8] px-4 py-3">
-                <input
-                  type="checkbox"
-                  checked={agyAllowShell}
-                  onChange={(event) => setAgyAllowShell(event.target.checked)}
-                  className="h-5 w-5 accent-[#D91E2A]"
-                />
-                <span className="text-sm text-[#1F2937]">
-                  Allow shell commands inside <span className="font-mono">/workspace</span> (required to run created scripts)
-                </span>
-              </label>
-
-              {permsErr && (
-                <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
-                  {permsErr}
-                </p>
-              )}
-              {permsMessage && (
-                <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
-                  {permsMessage}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={savingPerms}
-                className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8] disabled:opacity-60"
-              >
-                {savingPerms ? 'Saving...' : 'Save permissions'}
-              </button>
-            </form>
-          </div>
-        ) : null}
+                  {savingPerms ? 'Saving...' : 'Save permissions'}
+                </button>
+              </form>
+            </>
+          ) : null}
+        </div>
       </section>
 
       {/* GitHub CLI Connection */}
-      <section aria-label="GitHub connection" className="space-y-6 border-t border-[#E5E7EB] pt-10">
+      <section id="section-github" aria-label="GitHub connection" className="card scroll-mt-24 space-y-6 p-5 sm:p-6">
         <div>
-          <h2 className="text-base font-semibold text-[#1F2937]">GitHub (gh)</h2>
-          <p className="mt-1 text-sm text-[#4B5563]">
+          <h2 className="text-base font-semibold text-[#1B1E24]">GitHub (gh)</h2>
+          <p className="mt-1 text-sm text-[#525866]">
             Connect GitHub inside the sandbox so you can clone private repositories, pull, push, and review branches. Credentials persist in <span className="font-mono">/home/node/.config/gh</span>.
           </p>
         </div>
 
         {ghLoading ? (
-          <div className="h-24 animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
+          <div className="h-24 animate-pulse border border-[#E3E0D8] bg-[#F5F3EE]" />
         ) : ghError ? (
-          <div role="alert" className="border border-[#D91E2A]/30 bg-white p-5 text-sm text-[#4B5563]">
+          <div role="alert" className="border border-[#D91E2A]/30 bg-[#FCFBF8] p-5 text-sm text-[#525866]">
             <p className="font-medium text-[#D91E2A]">Sandbox unreachable</p>
             <p className="mt-1">{ghError}</p>
           </div>
         ) : ghStatus ? (
           <div className="space-y-6">
-            <dl className="divide-y divide-[#E5E7EB] border border-[#E5E7EB] bg-white text-sm">
+            <dl className="divide-y divide-[#E3E0D8] border border-[#E3E0D8] bg-[#FCFBF8] text-sm">
               <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:justify-between">
-                <dt className="text-[#4B5563]">Status</dt>
-                <dd className="font-medium text-[#1F2937]">
+                <dt className="text-[#525866]">Status</dt>
+                <dd className="font-medium text-[#1B1E24]">
                   {!ghStatus.installed
                     ? 'gh not installed'
                     : ghStatus.connected
@@ -1138,8 +1248,8 @@ export function SettingsView({
                 </dd>
               </div>
               <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:justify-between">
-                <dt className="text-[#4B5563]">Auth source</dt>
-                <dd className="font-mono text-xs text-[#1F2937]">
+                <dt className="text-[#525866]">Auth source</dt>
+                <dd className="font-mono text-xs text-[#1B1E24]">
                   {ghStatus.authSource === 'env_token'
                     ? 'GH_TOKEN environment variable'
                     : ghStatus.authSource === 'hosts_file'
@@ -1148,26 +1258,26 @@ export function SettingsView({
                 </dd>
               </div>
               <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:justify-between">
-                <dt className="text-[#4B5563]">Git credential helper</dt>
-                <dd className="font-mono text-xs text-[#1F2937]">
+                <dt className="text-[#525866]">Git credential helper</dt>
+                <dd className="font-mono text-xs text-[#1B1E24]">
                   {ghStatus.gitHelperConfigured ? 'Configured (gh)' : 'Will configure on login / clone'}
                 </dd>
               </div>
               {ghStatus.scopes.length > 0 && (
                 <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:justify-between">
-                  <dt className="text-[#4B5563]">Token scopes</dt>
-                  <dd className="font-mono text-xs text-[#1F2937]">{ghStatus.scopes.join(', ')}</dd>
+                  <dt className="text-[#525866]">Token scopes</dt>
+                  <dd className="font-mono text-xs text-[#1B1E24]">{ghStatus.scopes.join(', ')}</dd>
                 </div>
               )}
             </dl>
 
             {ghMessage && (
-              <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
+              <p className="border border-[#8B877E] bg-[#F5F3EE] px-4 py-3 text-sm text-[#1B1E24]">
                 {ghMessage}
               </p>
             )}
             {ghLoginErr && (
-              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#B91C1C]">
                 {ghLoginErr}
               </p>
             )}
@@ -1178,7 +1288,7 @@ export function SettingsView({
                   type="button"
                   onClick={() => setConfirmLogoutGhOpen(true)}
                   disabled={ghStatus.authSource === 'env_token'}
-                  className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-white px-5 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5 disabled:opacity-45"
+                  className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-[#FCFBF8] px-5 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5 disabled:opacity-45"
                 >
                   Log out
                 </button>
@@ -1188,7 +1298,7 @@ export function SettingsView({
                     type="button"
                     onClick={() => void handleStartGitHubLogin()}
                     disabled={!ghStatus.installed || startingGhLogin}
-                    className="min-h-[48px] whitespace-nowrap bg-[#1F2937] px-6 text-sm font-medium text-white transition-colors hover:bg-[#111827] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="min-h-[48px] whitespace-nowrap bg-[#1B1E24] px-6 text-sm font-medium text-white transition-colors hover:bg-[#17191E] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     {startingGhLogin ? 'Starting device flow...' : 'Connect GitHub'}
                   </button>
@@ -1196,7 +1306,7 @@ export function SettingsView({
                     <button
                       type="button"
                       onClick={() => void handleCancelGitHubLogin()}
-                      className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+                      className="min-h-[48px] whitespace-nowrap border border-[#8B877E] bg-[#FCFBF8] px-5 text-sm font-medium text-[#1B1E24] hover:bg-[#F5F3EE]"
                     >
                       Cancel login
                     </button>
@@ -1206,12 +1316,12 @@ export function SettingsView({
             </div>
 
             {ghUserCode && !ghStatus.connected && (
-              <div className="space-y-4 border border-[#E5E7EB] bg-[#F7F7F8] p-5">
-                <p className="text-sm font-medium text-[#1F2937]">
+              <div className="space-y-4 border border-[#E3E0D8] bg-[#F5F3EE] p-5">
+                <p className="text-sm font-medium text-[#1B1E24]">
                   Enter this one-time code on GitHub
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
-                  <code className="border border-[#D1D5DB] bg-white px-4 py-2.5 font-mono text-xl font-semibold tracking-widest text-[#1F2937]">
+                  <code className="border border-[#8B877E] bg-[#FCFBF8] px-4 py-2.5 font-mono text-xl font-semibold tracking-widest text-[#1B1E24]">
                     {ghUserCode}
                   </code>
                   <button
@@ -1221,7 +1331,7 @@ export function SettingsView({
                       setCopiedGhCode(true);
                       setTimeout(() => setCopiedGhCode(false), 1800);
                     }}
-                    className="inline-flex min-h-[48px] items-center gap-2 border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+                    className="inline-flex min-h-[48px] items-center gap-2 border border-[#8B877E] bg-[#FCFBF8] px-4 text-sm font-medium text-[#1B1E24] hover:bg-[#F5F3EE]"
                   >
                     <Copy className="h-4 w-4" />
                     {copiedGhCode ? 'Copied' : 'Copy code'}
@@ -1230,28 +1340,28 @@ export function SettingsView({
                     href={ghVerifyUrl || 'https://github.com/login/device'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[48px] items-center gap-2 border border-[#1F2937] bg-white px-4 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8]"
+                    className="inline-flex min-h-[48px] items-center gap-2 border border-[#1B1E24] bg-[#FCFBF8] px-4 text-sm font-medium text-[#1B1E24] hover:bg-[#F5F3EE]"
                   >
                     <ExternalLink className="h-4 w-4" />
                     Open github.com/login/device
                   </a>
                 </div>
-                <p className="text-xs text-[#6B7280]">
+                <p className="text-xs text-[#5C6370]">
                   Waiting for authorization — this screen updates automatically once you approve on GitHub.
                 </p>
               </div>
             )}
 
             {/* Repo scoping explanation + fine-grained PAT alternative */}
-            <div className="space-y-4 border border-[#E5E7EB] bg-[#F7F7F8] p-5">
+            <div className="space-y-4 border border-[#E3E0D8] bg-[#F5F3EE] p-5">
               <div>
-                <h3 className="text-sm font-semibold text-[#1F2937]">
+                <h3 className="text-sm font-semibold text-[#1B1E24]">
                   How to limit access to only the repos you choose
                 </h3>
-                <p className="mt-1.5 text-xs leading-5 text-[#4B5563]">
+                <p className="mt-1.5 text-xs leading-5 text-[#525866]">
                   The <span className="font-mono">gh auth login</span> device flow issues a classic OAuth token with <span className="font-mono">repo</span> scope, which grants access to <strong>all</strong> repositories your account can access. To restrict Redline to specific repositories only:
                 </p>
-                <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs leading-5 text-[#4B5563]">
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs leading-5 text-[#525866]">
                   <li>Open GitHub → Settings → Developer settings → Personal access tokens → <strong>Fine-grained tokens</strong>.</li>
                   <li>Under <strong>Repository access</strong>, select <strong>Only select repositories</strong> and pick the repos you want agents to use.</li>
                   <li>Under <strong>Repository permissions</strong>, grant <strong>Contents: Read and write</strong> (and optionally <strong>Pull requests: Read and write</strong>). Metadata (Read) is added automatically.</li>
@@ -1262,7 +1372,7 @@ export function SettingsView({
               {!ghStatus.connected && (
                 <form onSubmit={handleConnectGitHubToken} className="flex flex-col gap-3 sm:flex-row sm:items-end">
                   <div className="flex-1">
-                    <label htmlFor="gh-pat-input" className="block text-xs font-medium text-[#4B5563]">
+                    <label htmlFor="gh-pat-input" className="block text-xs font-medium text-[#525866]">
                       Or connect with a fine-grained token
                     </label>
                     <input
@@ -1273,13 +1383,13 @@ export function SettingsView({
                       placeholder="github_pat_..."
                       autoComplete="off"
                       spellCheck={false}
-                      className="mt-1.5 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+                      className="mt-1.5 min-h-[48px] w-full border border-[#8B877E] bg-[#FCFBF8] px-4 font-mono text-sm text-[#1B1E24] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={savingGhToken}
-                    className="min-h-[48px] whitespace-nowrap border border-[#1F2937] bg-white px-5 text-sm font-medium text-[#1F2937] transition-colors hover:bg-white/80 disabled:opacity-50"
+                    className="min-h-[48px] whitespace-nowrap border border-[#1B1E24] bg-[#FCFBF8] px-5 text-sm font-medium text-[#1B1E24] transition-colors hover:bg-[#FCFBF8]/80 disabled:opacity-50"
                   >
                     {savingGhToken ? 'Connecting...' : 'Use token'}
                   </button>
@@ -1291,39 +1401,39 @@ export function SettingsView({
       </section>
 
       {/* Provider API Keys */}
-      <section aria-label="Model provider API keys" className="space-y-6 border-t border-[#E5E7EB] pt-10">
+      <section aria-label="Model provider API keys" className="card scroll-mt-24 space-y-6 p-5 sm:p-6">
         <div>
-          <h2 className="text-base font-semibold text-[#1F2937]">OpenCode provider API keys</h2>
-          <p className="mt-1 text-sm text-[#4B5563]">
+          <h2 className="text-base font-semibold text-[#1B1E24]">OpenCode provider API keys</h2>
+          <p className="mt-1 text-sm text-[#525866]">
             Keys are encrypted with AES-256-GCM before saving to disk and are never returned to the browser.
           </p>
         </div>
 
         {loading ? (
-          <div className="h-24 animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
+          <div className="h-24 animate-pulse border border-[#E3E0D8] bg-[#F5F3EE]" />
         ) : loadError ? (
-          <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+          <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#B91C1C]">
             {loadError}
           </p>
         ) : settings && settings.providerKeys.length > 0 ? (
-          <div className="overflow-x-auto border border-[#E5E7EB]">
+          <div className="overflow-x-auto border border-[#E3E0D8]">
             <table className="w-full min-w-[520px] border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-[#E5E7EB] bg-[#F7F7F8] text-xs font-medium text-[#4B5563]">
+                <tr className="border-b border-[#E3E0D8] bg-[#F5F3EE] text-xs font-medium text-[#525866]">
                   <th className="px-5 py-3">Provider</th>
                   <th className="px-5 py-3">Stored key</th>
                   <th className="px-5 py-3">Updated</th>
                   <th className="px-5 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB]">
+              <tbody className="divide-y divide-[#E3E0D8]">
                 {settings.providerKeys.map((entry) => (
-                  <tr key={entry.providerId} className="bg-white">
-                    <td className="px-5 py-3.5 font-mono text-sm font-medium text-[#1F2937]">
+                  <tr key={entry.providerId} className="bg-[#FCFBF8]">
+                    <td className="px-5 py-3.5 font-mono text-sm font-medium text-[#1B1E24]">
                       {entry.providerId}
                     </td>
-                    <td className="px-5 py-3.5 font-mono text-xs text-[#4B5563]">{entry.hint}</td>
-                    <td className="px-5 py-3.5 text-xs text-[#4B5563] tabular-nums">
+                    <td className="px-5 py-3.5 font-mono text-xs text-[#525866]">{entry.hint}</td>
+                    <td className="px-5 py-3.5 text-xs text-[#525866] tabular-nums">
                       {formatRelativeDate(entry.updatedAt)}
                     </td>
                     <td className="px-5 py-3.5 text-right">
@@ -1333,7 +1443,7 @@ export function SettingsView({
                           setRemoveKeyError(null);
                           setRemoveKeyTarget(entry);
                         }}
-                        className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-white px-4 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5"
+                        className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-[#FCFBF8] px-4 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5"
                       >
                         Remove
                       </button>
@@ -1344,21 +1454,21 @@ export function SettingsView({
             </table>
           </div>
         ) : (
-          <div className="border border-[#E5E7EB] bg-[#F7F7F8] p-5 text-sm text-[#4B5563]">
+          <div className="border border-[#E3E0D8] bg-[#F5F3EE] p-5 text-sm text-[#525866]">
             No provider API keys saved yet. Add one below to send prompts through OpenCode.
           </div>
         )}
 
         <form onSubmit={handleSaveProviderKey} className="max-w-lg space-y-4" noValidate>
           <div>
-            <label htmlFor="provider-select" className="block text-sm font-medium text-[#1F2937]">
+            <label htmlFor="provider-select" className="block text-sm font-medium text-[#1B1E24]">
               Provider
             </label>
             <select
               id="provider-select"
               value={selectedProvider}
               onChange={(event) => setSelectedProvider(event.target.value)}
-              className="mt-2 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 text-sm text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+              className="mt-2 min-h-[48px] w-full border border-[#8B877E] bg-[#FCFBF8] px-4 text-sm text-[#1B1E24] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
             >
               {COMMON_PROVIDERS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -1370,7 +1480,7 @@ export function SettingsView({
 
           {selectedProvider === 'custom' && (
             <div>
-              <label htmlFor="custom-provider-id" className="block text-sm font-medium text-[#1F2937]">
+              <label htmlFor="custom-provider-id" className="block text-sm font-medium text-[#1B1E24]">
                 Custom provider ID
               </label>
               <input
@@ -1381,13 +1491,13 @@ export function SettingsView({
                 placeholder="deepseek"
                 autoComplete="off"
                 spellCheck={false}
-                className="mt-2 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                className="mt-2 min-h-[48px] w-full border border-[#8B877E] bg-[#FCFBF8] px-4 font-mono text-sm text-[#1B1E24] placeholder:text-[#5C6370] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
               />
             </div>
           )}
 
           <div>
-            <label htmlFor="provider-api-key" className="block text-sm font-medium text-[#1F2937]">
+            <label htmlFor="provider-api-key" className="block text-sm font-medium text-[#1B1E24]">
               API key
             </label>
             <input
@@ -1398,17 +1508,17 @@ export function SettingsView({
               autoComplete="off"
               spellCheck={false}
               placeholder="Paste API key"
-              className="mt-2 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+              className="mt-2 min-h-[48px] w-full border border-[#8B877E] bg-[#FCFBF8] px-4 font-mono text-sm text-[#1B1E24] placeholder:text-[#5C6370] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
             />
           </div>
 
           {keyError && (
-            <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+            <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#B91C1C]">
               {keyError}
             </p>
           )}
           {keySuccess && (
-            <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
+            <p className="border border-[#8B877E] bg-[#F5F3EE] px-4 py-3 text-sm text-[#1B1E24]">
               {keySuccess}
             </p>
           )}
@@ -1416,7 +1526,7 @@ export function SettingsView({
           <button
             type="submit"
             disabled={savingKey}
-            className="min-h-[48px] whitespace-nowrap border border-[#1F2937] bg-[#1F2937] px-6 text-sm font-medium text-white transition-colors hover:bg-[#111827] disabled:opacity-60"
+            className="min-h-[48px] whitespace-nowrap border border-[#1B1E24] bg-[#1B1E24] px-6 text-sm font-medium text-white transition-colors hover:bg-[#17191E] disabled:opacity-60"
           >
             {savingKey ? 'Saving key...' : 'Save API key'}
           </button>
@@ -1424,20 +1534,20 @@ export function SettingsView({
       </section>
 
       {/* Model per Agent */}
-      <section aria-label="Model per agent" className="space-y-8 border-t border-[#E5E7EB] pt-10">
+      <section aria-label="Model per agent" className="card scroll-mt-24 space-y-8 p-5 sm:p-6">
         <div>
-          <h2 className="text-base font-semibold text-[#1F2937]">Model per agent (optional)</h2>
-          <p className="mt-1 text-sm text-[#4B5563]">
+          <h2 className="text-base font-semibold text-[#1B1E24]">Model per agent (optional)</h2>
+          <p className="mt-1 text-sm text-[#525866]">
             Configure each agent independently. Leave blank to use the agent&apos;s own default model.
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <form onSubmit={handleSaveModel} className="space-y-4 border border-[#E5E7EB] bg-white p-5" noValidate>
-            <h3 className="text-sm font-semibold text-[#1F2937]">OpenCode model</h3>
+          <form onSubmit={handleSaveModel} className="space-y-4 border border-[#E3E0D8] bg-[#FCFBF8] p-5" noValidate>
+            <h3 className="text-sm font-semibold text-[#1B1E24]">OpenCode model</h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="model-provider-id" className="block text-xs font-medium text-[#4B5563]">
+                <label htmlFor="model-provider-id" className="block text-xs font-medium text-[#525866]">
                   Provider ID
                 </label>
                 <input
@@ -1447,11 +1557,11 @@ export function SettingsView({
                   onChange={(event) => setModelProviderId(event.target.value)}
                   placeholder="anthropic"
                   spellCheck={false}
-                  className="mt-1.5 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                  className="mt-1.5 min-h-[48px] w-full border border-[#8B877E] bg-[#FCFBF8] px-4 font-mono text-sm text-[#1B1E24] placeholder:text-[#5C6370] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
                 />
               </div>
               <div>
-                <label htmlFor="model-id" className="block text-xs font-medium text-[#4B5563]">
+                <label htmlFor="model-id" className="block text-xs font-medium text-[#525866]">
                   Model ID
                 </label>
                 <input
@@ -1461,33 +1571,33 @@ export function SettingsView({
                   onChange={(event) => setModelId(event.target.value)}
                   placeholder="model ID"
                   spellCheck={false}
-                  className="mt-1.5 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                  className="mt-1.5 min-h-[48px] w-full border border-[#8B877E] bg-[#FCFBF8] px-4 font-mono text-sm text-[#1B1E24] placeholder:text-[#5C6370] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
                 />
               </div>
             </div>
             {modelError && (
-              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#B91C1C]">
                 {modelError}
               </p>
             )}
             {modelMessage && (
-              <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
+              <p className="border border-[#8B877E] bg-[#F5F3EE] px-4 py-3 text-sm text-[#1B1E24]">
                 {modelMessage}
               </p>
             )}
             <button
               type="submit"
               disabled={savingModel}
-              className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8] disabled:opacity-60"
+              className="min-h-[48px] whitespace-nowrap border border-[#8B877E] bg-[#FCFBF8] px-5 text-sm font-medium text-[#1B1E24] transition-colors hover:bg-[#F5F3EE] disabled:opacity-60"
             >
               {savingModel ? 'Saving...' : 'Save OpenCode model'}
             </button>
           </form>
 
-          <form onSubmit={handleSaveAgyModel} className="space-y-4 border border-[#E5E7EB] bg-white p-5" noValidate>
-            <h3 className="text-sm font-semibold text-[#1F2937]">Antigravity (agy) model</h3>
+          <form onSubmit={handleSaveAgyModel} className="space-y-4 border border-[#E3E0D8] bg-[#FCFBF8] p-5" noValidate>
+            <h3 className="text-sm font-semibold text-[#1B1E24]">Antigravity (agy) model</h3>
             <div>
-              <label htmlFor="agy-model-id" className="block text-xs font-medium text-[#4B5563]">
+              <label htmlFor="agy-model-id" className="block text-xs font-medium text-[#525866]">
                 Model identifier (run <span className="font-mono">agy models</span> to list available IDs)
               </label>
               <input
@@ -1497,39 +1607,39 @@ export function SettingsView({
                 onChange={(event) => setAgyModelId(event.target.value)}
                 placeholder="Leave blank for CLI default"
                 spellCheck={false}
-                className="mt-1.5 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                className="mt-1.5 min-h-[48px] w-full border border-[#8B877E] bg-[#FCFBF8] px-4 font-mono text-sm text-[#1B1E24] placeholder:text-[#5C6370] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
               />
             </div>
             {agyModelErr && (
-              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#B91C1C]">
                 {agyModelErr}
               </p>
             )}
             {agyModelMsg && (
-              <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
+              <p className="border border-[#8B877E] bg-[#F5F3EE] px-4 py-3 text-sm text-[#1B1E24]">
                 {agyModelMsg}
               </p>
             )}
             <button
               type="submit"
               disabled={savingAgyModel}
-              className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8] disabled:opacity-60"
+              className="min-h-[48px] whitespace-nowrap border border-[#8B877E] bg-[#FCFBF8] px-5 text-sm font-medium text-[#1B1E24] transition-colors hover:bg-[#F5F3EE] disabled:opacity-60"
             >
               {savingAgyModel ? 'Saving...' : 'Save Antigravity model'}
             </button>
           </form>
 
-          <form onSubmit={handleSaveLiveModel} className="space-y-4 border border-[#E5E7EB] bg-white p-5 sm:col-span-2" noValidate>
+          <form onSubmit={handleSaveLiveModel} className="space-y-4 border border-[#E3E0D8] bg-[#FCFBF8] p-5 sm:col-span-2" noValidate>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-[#1F2937]">Gemini Live voice model</h3>
-              <span className="text-xs text-[#4B5563]">
+              <h3 className="text-sm font-semibold text-[#1B1E24]">Gemini Live voice model</h3>
+              <span className="text-xs text-[#525866]">
                 {settings?.liveConfigured
                   ? 'Server key ready (ephemeral tokens only)'
                   : 'Set GEMINI_API_KEY in server .env to enable voice'}
               </span>
             </div>
             <div>
-              <label htmlFor="live-model-id" className="block text-xs font-medium text-[#4B5563]">
+              <label htmlFor="live-model-id" className="block text-xs font-medium text-[#525866]">
                 Live model identifier (default <span className="font-mono">gemini-4-live</span>). Your API key stays strictly on the server; the browser only receives short-lived ephemeral tokens.
               </label>
               <input
@@ -1539,23 +1649,23 @@ export function SettingsView({
                 onChange={(event) => setLiveModelId(event.target.value)}
                 placeholder="gemini-4-live"
                 spellCheck={false}
-                className="mt-1.5 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                className="mt-1.5 min-h-[48px] w-full border border-[#8B877E] bg-[#FCFBF8] px-4 font-mono text-sm text-[#1B1E24] placeholder:text-[#5C6370] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
               />
             </div>
             {liveModelErr && (
-              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#B91C1C]">
                 {liveModelErr}
               </p>
             )}
             {liveModelMsg && (
-              <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
+              <p className="border border-[#8B877E] bg-[#F5F3EE] px-4 py-3 text-sm text-[#1B1E24]">
                 {liveModelMsg}
               </p>
             )}
             <button
               type="submit"
               disabled={savingLiveModel}
-              className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8] disabled:opacity-60"
+              className="min-h-[48px] whitespace-nowrap border border-[#8B877E] bg-[#FCFBF8] px-5 text-sm font-medium text-[#1B1E24] transition-colors hover:bg-[#F5F3EE] disabled:opacity-60"
             >
               {savingLiveModel ? 'Saving...' : 'Save Live model'}
             </button>
@@ -1564,18 +1674,18 @@ export function SettingsView({
       </section>
 
       {/* OpenCode Permissions (opencode.json) */}
-      <section aria-label="OpenCode permissions" className="space-y-4 border-t border-[#E5E7EB] pt-10">
+      <section aria-label="OpenCode permissions" className="card scroll-mt-24 space-y-4 p-5 sm:p-6">
         <div>
-          <h2 className="text-base font-semibold text-[#1F2937]">OpenCode permissions</h2>
-          <p className="mt-1 text-sm text-[#4B5563]">
-            Stored in <span className="font-mono text-[#1F2937]">{ocPermsPath}</span> under <span className="font-mono">&quot;permission&quot;</span>. Validated and backed up before every write.
+          <h2 className="text-base font-semibold text-[#1B1E24]">OpenCode permissions</h2>
+          <p className="mt-1 text-sm text-[#525866]">
+            Stored in <span className="font-mono text-[#1B1E24]">{ocPermsPath}</span> under <span className="font-mono">&quot;permission&quot;</span>. Validated and backed up before every write.
           </p>
         </div>
         <form onSubmit={handleSaveOpenCodePermissions} className="space-y-4">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {(['*', 'read', 'edit', 'bash', 'glob', 'grep', 'skill', 'webfetch'] as const).map((key) => (
               <div key={key}>
-                <label htmlFor={`oc-perm-${key}`} className="block font-mono text-xs font-medium text-[#4B5563]">
+                <label htmlFor={`oc-perm-${key}`} className="block font-mono text-xs font-medium text-[#525866]">
                   {key}
                 </label>
                 <select
@@ -1590,7 +1700,7 @@ export function SettingsView({
                       return next;
                     });
                   }}
-                  className="mt-1.5 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-3 text-sm text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+                  className="mt-1.5 min-h-[48px] w-full border border-[#8B877E] bg-[#FCFBF8] px-3 text-sm text-[#1B1E24] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
                 >
                   <option value="">Default</option>
                   <option value="allow">allow</option>
@@ -1601,19 +1711,19 @@ export function SettingsView({
             ))}
           </div>
           {ocPermsErr && (
-            <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+            <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#B91C1C]">
               {ocPermsErr}
             </p>
           )}
           {ocPermsMsg && (
-            <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
+            <p className="border border-[#8B877E] bg-[#F5F3EE] px-4 py-3 text-sm text-[#1B1E24]">
               {ocPermsMsg}
             </p>
           )}
           <button
             type="submit"
             disabled={savingOcPerms}
-            className="min-h-[48px] border border-[#1F2937] bg-[#1F2937] px-5 text-sm font-medium text-white hover:bg-[#111827] disabled:opacity-50"
+            className="min-h-[48px] border border-[#1B1E24] bg-[#1B1E24] px-5 text-sm font-medium text-white hover:bg-[#17191E] disabled:opacity-50"
           >
             {savingOcPerms ? 'Saving...' : 'Save OpenCode permissions'}
           </button>
@@ -1621,14 +1731,14 @@ export function SettingsView({
       </section>
 
       {/* Separate Agent Instructions */}
-      <section aria-label="Agent instructions" className="space-y-4 border-t border-[#E5E7EB] pt-10">
+      <section aria-label="Agent instructions" className="card scroll-mt-24 space-y-4 p-5 sm:p-6">
         <div>
-          <h2 className="text-base font-semibold text-[#1F2937]">Global agent instructions</h2>
-          <p className="mt-1 text-sm text-[#4B5563]">
+          <h2 className="text-base font-semibold text-[#1B1E24]">Global agent instructions</h2>
+          <p className="mt-1 text-sm text-[#525866]">
             Each agent uses its own official global instructions file. Backed up automatically before saving.
           </p>
         </div>
-        <div role="tablist" aria-label="Agent instructions tabs" className="flex border-b border-[#E5E7EB]">
+        <div role="tablist" aria-label="Agent instructions tabs" className="flex border-b border-[#E3E0D8]">
           {(
             [
               { id: 'opencode', label: 'OpenCode (AGENTS.md)' },
@@ -1645,8 +1755,8 @@ export function SettingsView({
                 onClick={() => setInstAgent(tab.id)}
                 className={`min-h-[48px] border-b-2 px-4 text-sm transition-colors ${
                   active
-                    ? 'border-[#D91E2A] font-semibold text-[#1F2937]'
-                    : 'border-transparent font-medium text-[#4B5563] hover:text-[#1F2937]'
+                    ? 'border-[#D91E2A] font-semibold text-[#1B1E24]'
+                    : 'border-transparent font-medium text-[#525866] hover:text-[#1B1E24]'
                 }`}
               >
                 {tab.label}
@@ -1655,10 +1765,10 @@ export function SettingsView({
           })}
         </div>
         {instData && (
-          <p className="font-mono text-xs text-[#6B7280]">{instData.path}</p>
+          <p className="font-mono text-xs text-[#5C6370]">{instData.path}</p>
         )}
         {instLoading ? (
-          <div className="h-36 animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
+          <div className="h-36 animate-pulse border border-[#E3E0D8] bg-[#F5F3EE]" />
         ) : (
           <form onSubmit={handleSaveInstructions} className="space-y-3" noValidate>
             <textarea
@@ -1671,22 +1781,22 @@ export function SettingsView({
                   ? 'Add global rules for OpenCode (saved to ~/.config/opencode/AGENTS.md)...'
                   : 'Add global rules for Antigravity (saved to ~/.gemini/GEMINI.md)...'
               }
-              className="w-full border border-[#D1D5DB] bg-[#FAFAFA] p-4 font-mono text-xs leading-5 text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+              className="w-full border border-[#8B877E] bg-[#F5F3EE] p-4 font-mono text-xs leading-5 text-[#1B1E24] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
             />
             {instErr && (
-              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#B91C1C]">
                 {instErr}
               </p>
             )}
             {instMsg && (
-              <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
+              <p className="border border-[#8B877E] bg-[#F5F3EE] px-4 py-3 text-sm text-[#1B1E24]">
                 {instMsg}
               </p>
             )}
             <button
               type="submit"
               disabled={savingInst}
-              className="min-h-[48px] border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8] disabled:opacity-50"
+              className="min-h-[48px] border border-[#8B877E] bg-[#FCFBF8] px-5 text-sm font-medium text-[#1B1E24] hover:bg-[#F5F3EE] disabled:opacity-50"
             >
               {savingInst ? 'Saving...' : 'Save instructions'}
             </button>
@@ -1695,97 +1805,97 @@ export function SettingsView({
       </section>
 
       {/* Sandbox Resource Usage */}
-      <section aria-label="Sandbox resource usage" className="space-y-4 border-t border-[#E5E7EB] pt-10">
+      <section aria-label="Sandbox resource usage" className="card scroll-mt-24 space-y-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-[#1F2937]">Resource usage</h2>
-            <p className="mt-1 text-sm text-[#4B5563]">
-              Live snapshot from <span className="font-mono text-[#1F2937]">redline-sandbox</span>.
+            <h2 className="text-base font-semibold text-[#1B1E24]">Resource usage</h2>
+            <p className="mt-1 text-sm text-[#525866]">
+              Live snapshot from <span className="font-mono text-[#1B1E24]">redline-sandbox</span>.
             </p>
           </div>
           <button
             type="button"
             onClick={() => void loadResources()}
             disabled={resourcesLoading}
-            className="min-h-[48px] border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#1F2937] hover:bg-[#F7F7F8] disabled:opacity-50"
+            className="min-h-[48px] border border-[#8B877E] bg-[#FCFBF8] px-4 text-sm font-medium text-[#1B1E24] hover:bg-[#F5F3EE] disabled:opacity-50"
           >
             {resourcesLoading ? 'Refreshing...' : 'Refresh usage'}
           </button>
         </div>
         {resourcesErr ? (
-          <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+          <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#B91C1C]">
             {resourcesErr}
           </p>
         ) : resources ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="border border-[#E5E7EB] bg-white p-4">
-              <div className="text-xs text-[#6B7280]">CPU cores / load</div>
-              <div className="mt-1 text-lg font-semibold text-[#1F2937] tabular-nums">
+            <div className="border border-[#E3E0D8] bg-[#FCFBF8] p-4">
+              <div className="text-xs text-[#5C6370]">CPU cores / load</div>
+              <div className="mt-1 text-lg font-semibold text-[#1B1E24] tabular-nums">
                 {resources.cpu.count} cores
               </div>
-              <div className="mt-1 text-xs text-[#4B5563] tabular-nums">
+              <div className="mt-1 text-xs text-[#525866] tabular-nums">
                 Load {resources.cpu.loadAvg1m} / {resources.cpu.loadAvg5m} / {resources.cpu.loadAvg15m}
               </div>
             </div>
-            <div className="border border-[#E5E7EB] bg-white p-4">
-              <div className="text-xs text-[#6B7280]">Memory (container / limit)</div>
-              <div className="mt-1 text-lg font-semibold text-[#1F2937] tabular-nums">
+            <div className="border border-[#E3E0D8] bg-[#FCFBF8] p-4">
+              <div className="text-xs text-[#5C6370]">Memory (container / limit)</div>
+              <div className="mt-1 text-lg font-semibold text-[#1B1E24] tabular-nums">
                 {resources.memory.containerUsedMb !== null
                   ? `${resources.memory.containerUsedMb} MB`
                   : `${resources.memory.sandboxRssMb} MB RSS`}
               </div>
-              <div className="mt-1 text-xs text-[#4B5563] tabular-nums">
+              <div className="mt-1 text-xs text-[#525866] tabular-nums">
                 {resources.memory.containerLimitMb !== null
                   ? `Limit ${resources.memory.containerLimitMb} MB`
                   : `Host free ${resources.memory.hostFreeMb} / ${resources.memory.hostTotalMb} MB`}
               </div>
             </div>
-            <div className="border border-[#E5E7EB] bg-white p-4">
-              <div className="text-xs text-[#6B7280]">/workspace disk</div>
-              <div className="mt-1 text-lg font-semibold text-[#1F2937] tabular-nums">
+            <div className="border border-[#E3E0D8] bg-[#FCFBF8] p-4">
+              <div className="text-xs text-[#5C6370]">/workspace disk</div>
+              <div className="mt-1 text-lg font-semibold text-[#1B1E24] tabular-nums">
                 {resources.disk.usedMb !== null && resources.disk.totalMb !== null
                   ? `${(resources.disk.usedMb / 1024).toFixed(1)} / ${(resources.disk.totalMb / 1024).toFixed(1)} GB`
                   : 'Unavailable'}
               </div>
-              <div className="mt-1 text-xs text-[#4B5563] tabular-nums">
+              <div className="mt-1 text-xs text-[#525866] tabular-nums">
                 {resources.disk.freeMb !== null
                   ? `${(resources.disk.freeMb / 1024).toFixed(1)} GB free`
                   : 'No statfs data'}
               </div>
             </div>
-            <div className="border border-[#E5E7EB] bg-white p-4">
-              <div className="text-xs text-[#6B7280]">Processes &amp; uptime</div>
-              <div className="mt-1 text-lg font-semibold text-[#1F2937] tabular-nums">
+            <div className="border border-[#E3E0D8] bg-[#FCFBF8] p-4">
+              <div className="text-xs text-[#5C6370]">Processes &amp; uptime</div>
+              <div className="mt-1 text-lg font-semibold text-[#1B1E24] tabular-nums">
                 {formatUptime(resources.uptimeSeconds)}
               </div>
-              <div className="mt-1 text-xs text-[#4B5563] tabular-nums">
+              <div className="mt-1 text-xs text-[#525866] tabular-nums">
                 Dev servers: {resources.processes.runningDevServers} · Active agy runs: {resources.processes.activeAgyRuns}
               </div>
             </div>
           </div>
         ) : (
-          <div className="h-24 animate-pulse border border-[#E5E7EB] bg-[#F7F7F8]" />
+          <div className="h-24 animate-pulse border border-[#E3E0D8] bg-[#F5F3EE]" />
         )}
       </section>
 
       {/* Account & Password */}
-      <section aria-label="Account security" className="border-t border-[#E5E7EB] pt-10">
-        <h2 className="text-base font-semibold text-[#1F2937]">Password &amp; sessions</h2>
-        <dl className="mt-4 divide-y divide-[#E5E7EB] border border-[#E5E7EB] bg-white text-sm">
+      <section id="section-security" aria-label="Account security" className="card scroll-mt-24 space-y-6 p-5 sm:p-6">
+        <h2 className="text-base font-semibold text-[#1B1E24]">Password &amp; sessions</h2>
+        <dl className="mt-4 divide-y divide-[#E3E0D8] border border-[#E3E0D8] bg-[#FCFBF8] text-sm">
           <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:justify-between">
-            <dt className="text-[#4B5563]">Password source</dt>
-            <dd className="text-[#1F2937]">
+            <dt className="text-[#525866]">Password source</dt>
+            <dd className="text-[#1B1E24]">
               {isEnvManaged ? 'REDLINE_ADMIN_PASSWORD env var' : 'Local server store (scrypt)'}
             </dd>
           </div>
           <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:justify-between">
-            <dt className="text-[#4B5563]">Active sessions</dt>
-            <dd className="text-[#1F2937] tabular-nums">{authStatus.activeSessionCount ?? 1}</dd>
+            <dt className="text-[#525866]">Active sessions</dt>
+            <dd className="text-[#1B1E24] tabular-nums">{authStatus.activeSessionCount ?? 1}</dd>
           </div>
           {settings && (
             <div className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:justify-between">
-              <dt className="text-[#4B5563]">Key encryption source</dt>
-              <dd className="font-mono text-xs text-[#1F2937]">{settings.encryptionKeySource}</dd>
+              <dt className="text-[#525866]">Key encryption source</dt>
+              <dd className="font-mono text-xs text-[#1B1E24]">{settings.encryptionKeySource}</dd>
             </div>
           )}
         </dl>
@@ -1793,7 +1903,7 @@ export function SettingsView({
         {!isEnvManaged && (
           <form onSubmit={handleChangePassword} className="mt-6 max-w-lg space-y-4" noValidate>
             <div>
-              <label htmlFor="current-password" className="block text-sm font-medium text-[#1F2937]">
+              <label htmlFor="current-password" className="block text-sm font-medium text-[#1B1E24]">
                 Current password
               </label>
               <input
@@ -1802,12 +1912,12 @@ export function SettingsView({
                 value={currentPassword}
                 onChange={(event) => setCurrentPassword(event.target.value)}
                 autoComplete="current-password"
-                className="mt-2 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 text-base text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+                className="mt-2 min-h-[48px] w-full border border-[#8B877E] bg-[#FCFBF8] px-4 text-base text-[#1B1E24] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
               />
             </div>
 
             <div>
-              <label htmlFor="new-password" className="block text-sm font-medium text-[#1F2937]">
+              <label htmlFor="new-password" className="block text-sm font-medium text-[#1B1E24]">
                 New password
               </label>
               <input
@@ -1817,12 +1927,12 @@ export function SettingsView({
                 onChange={(event) => setNewPassword(event.target.value)}
                 autoComplete="new-password"
                 placeholder="Minimum 10 characters"
-                className="mt-2 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 text-base text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+                className="mt-2 min-h-[48px] w-full border border-[#8B877E] bg-[#FCFBF8] px-4 text-base text-[#1B1E24] placeholder:text-[#5C6370] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
               />
             </div>
 
             <div>
-              <label htmlFor="confirm-new-password" className="block text-sm font-medium text-[#1F2937]">
+              <label htmlFor="confirm-new-password" className="block text-sm font-medium text-[#1B1E24]">
                 Confirm new password
               </label>
               <input
@@ -1831,17 +1941,17 @@ export function SettingsView({
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 autoComplete="new-password"
-                className="mt-2 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 text-base text-[#1F2937] focus:border-[#D91E2A] focus:outline-none"
+                className="mt-2 min-h-[48px] w-full border border-[#8B877E] bg-[#FCFBF8] px-4 text-base text-[#1B1E24] focus:border-[#D91E2A] focus:outline-none focus:ring-4 focus:ring-[#D91E2A]/10 focus:ring-4 focus:ring-[#D91E2A]/10"
               />
             </div>
 
             {pwError && (
-              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+              <p role="alert" className="border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#B91C1C]">
                 {pwError}
               </p>
             )}
             {pwSuccess && (
-              <p className="border border-[#D1D5DB] bg-[#F7F7F8] px-4 py-3 text-sm text-[#1F2937]">
+              <p className="border border-[#8B877E] bg-[#F5F3EE] px-4 py-3 text-sm text-[#1B1E24]">
                 {pwSuccess}
               </p>
             )}
@@ -1849,7 +1959,7 @@ export function SettingsView({
             <button
               type="submit"
               disabled={savingPassword}
-              className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8] disabled:opacity-60"
+              className="min-h-[48px] whitespace-nowrap border border-[#8B877E] bg-[#FCFBF8] px-5 text-sm font-medium text-[#1B1E24] transition-colors hover:bg-[#F5F3EE] disabled:opacity-60"
             >
               {savingPassword ? 'Updating...' : 'Update password'}
             </button>
@@ -1860,7 +1970,7 @@ export function SettingsView({
           <button
             type="button"
             onClick={() => setConfirmSignOutOpen(true)}
-            className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8]"
+            className="min-h-[48px] whitespace-nowrap border border-[#8B877E] bg-[#FCFBF8] px-5 text-sm font-medium text-[#1B1E24] transition-colors hover:bg-[#F5F3EE]"
           >
             Sign out
           </button>
@@ -1870,7 +1980,7 @@ export function SettingsView({
               setRevokeError(null);
               setConfirmRevokeOpen(true);
             }}
-            className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-white px-5 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5"
+            className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-[#FCFBF8] px-5 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5"
           >
             Revoke all sessions
           </button>

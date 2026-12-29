@@ -57,7 +57,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F2937]/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191E]/50 backdrop-blur-[2px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -68,11 +68,11 @@ export function ConfirmDialog({
       }}
     >
       <div
-        className="w-full max-w-md border border-[#E5E7EB] bg-white p-6"
+        className="w-full max-w-md card rounded-2xl p-6 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-lg font-semibold text-[#1F2937]">
+          <h2 id={titleId} className="text-lg font-semibold text-[#1B1E24]">
             {title}
           </h2>
           <button
@@ -80,17 +80,17 @@ export function ConfirmDialog({
             onClick={onCancel}
             disabled={busy}
             aria-label="Close dialog"
-            className="flex min-h-[48px] min-w-[48px] -mr-2 -mt-2 items-center justify-center text-[#4B5563] hover:text-[#1F2937] disabled:opacity-50"
+            className="icon-button -mr-2 -mt-2"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <p className="mt-2 text-sm leading-6 text-[#4B5563]">{description}</p>
+        <p className="mt-2 text-sm leading-6 text-[#525866]">{description}</p>
 
         {requireTextMatch && (
           <div className="mt-5">
-            <label htmlFor={inputId} className="block text-sm font-medium text-[#1F2937]">
+            <label htmlFor={inputId} className="block text-sm font-medium text-[#1B1E24]">
               {requireTextLabel || `Type ${requireTextMatch} to confirm`}
             </label>
             <input
@@ -101,13 +101,13 @@ export function ConfirmDialog({
               autoComplete="off"
               spellCheck={false}
               placeholder={requireTextMatch}
-              className="mt-2 min-h-[48px] w-full border border-[#D1D5DB] bg-white px-4 font-mono text-sm text-[#1F2937] placeholder:text-[#6B7280] focus:border-[#D91E2A] focus:outline-none"
+              className="field font-mono text-sm"
             />
           </div>
         )}
 
         {error && (
-          <p role="alert" className="mt-4 border border-[#D91E2A]/30 bg-[#D91E2A]/5 px-4 py-3 text-sm text-[#991B1B]">
+          <p role="alert" className="mt-4 alert-error">
             {error}
           </p>
         )}
@@ -117,7 +117,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="min-h-[48px] whitespace-nowrap border border-[#D1D5DB] bg-white px-5 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F7F7F8] disabled:opacity-50"
+            className="btn btn-secondary"
           >
             Cancel
           </button>
@@ -125,7 +125,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={!canConfirm || busy}
-            className="min-h-[48px] whitespace-nowrap border border-[#D91E2A] bg-white px-5 text-sm font-medium text-[#D91E2A] transition-colors hover:bg-[#D91E2A]/5 disabled:cursor-not-allowed disabled:opacity-45"
+            className="btn btn-danger"
           >
             {busy ? 'Working...' : confirmLabel}
           </button>
