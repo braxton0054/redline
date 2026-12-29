@@ -1,0 +1,78 @@
+FROM node:22-slim
+
+ARG INSTALL_OPENCODE=true
+ARG INSTALL_AGY=true
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bash \
+    ca-certificates \
+    curl \
+    git \
+    jq \
+    python3 \
+    python3-pip \
+    python3-venv \
+    && mkdir -p -m 755 /etc/apt/keyrings \
+    && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+       | tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null \
+    && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+       > /etc/apt/sources.list.d/github-cli.list \
+    && apt-get update && apt-get install -y --no-install-recommends gh \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/redline-sandbox
+
+COPY sandbox/package.json ./
+RUN npm install --omit=dev --no-audit --no-fund
+
+COPY sandbox/server.ts ./server.ts
+COPY sandbox/pty_run.py ./pty_run.py
+RUN chmod 755 /opt/redline-sandbox/pty_run.py
+
+RUN mkdir -p \
+    /workspace \
+    /workspace/.redline-worktrees \
+    /home/node/.config/opencode \
+    /home/node/.config/opencode/skills \
+    /home/node/.config/opencode/plugins \
+    /home/node/.config/opencode/.redline-backups \
+    /home/node/.config/gh \
+    /home/node/.local/share/opencode \
+    /home/node/.local/state/opencode \
+    /home/node/.gemini/antigravity-cli \
+    /home/node/.gemini/config/skills \
+    /home/node/.gemini/config/plugins \
+    /home/node/.gemini/.redline-backups \
+    && chown -R node:node /workspace /home/node/.config /home/node/.local /home/node/.gemini /opt/redline-sandbox
+
+USER node
+
+ENV HOME=/home/node
+ENV XDG_CONFIG_HOME=/home/node/.config
+ENV XDG_DATA_HOME=/home/node/.local/share
+ENV XDG_STATE_HOME=/home/node/.local/state
+ENV OPENCODE_CONFIG_DIR=/home/node/.config/opencode
+ENV AGY_CONFIG_DIR=/home/node/.gemini/antigravity-cli
+ENV WORKSPACE_DIR=/workspace
+ENV SANDBOX_PORT=4100
+ENV OPENCODE_PORT=4096
+ENV OPENCODE_HOSTNAME=127.0.0.1
+ENV PATH="/home/node/.local/bin:/home/node/.opencode/bin:/home/node/.antigravity/bin:${PATH}"
+
+# Install OpenCode and Google Antigravity CLI (agy) as non-root user. No secrets baked into image.
+RUN if [ "$INSTALL_OPENCODE" = "true" ]; then \
+      curl -fsSL https://opencode.ai/v2/install | bash || echo "[redline-sandbox] OpenCode install failed — inspect upstream URL or install manually."; \
+    fi \
+    && if [ "$INSTALL_AGY" = "true" ]; then \
+      curl -fsSL https://antigravity.google/cli/install.sh | bash || echo "[redline-sandbox] agy install failed — inspect upstream URL or install manually."; \
+    fi
+
+WORKDIR /workspace
+
+EXPOSE 4100
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:4100/internal/ping').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+
+CMD ["node", "/opt/redline-sandbox/server.ts"]

@@ -1,0 +1,190 @@
+name: redline
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  redline-proxy:
+    image: caddy:2-alpine
+    container_name: redline-proxy
+    restart: unless-stopped
+    stop_grace_period: 15s
+    logging: *default-logging
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      REDLINE_DOMAIN: ${REDLINE_DOMAIN:?Set REDLINE_DOMAIN in .env}
+      PREVIEW_DOMAIN: ${PREVIEW_DOMAIN:-preview.${REDLINE_DOMAIN}}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    cpus: "${PROXY_CPUS:-0.5}"
+    mem_limit: "${PROXY_MEM_LIMIT:-256m}"
+    pids_limit: ${PROXY_PIDS_LIMIT:-64}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:2019/metrics || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      redline-app:
+        condition: service_healthy
+    networks:
+      - redline_edge
+
+  redline-app:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    container_name: redline-app
+    restart: unless-stopped
+    stop_grace_period: 15s
+    logging: *default-logging
+    expose:
+      - "3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATA_DIR: /data
+      SANDBOX_URL: ${SANDBOX_URL:-http://redline-sandbox:4100}
+      SANDBOX_SECRET: ${SANDBOX_SECRET:?Set SANDBOX_SECRET in .env (openssl rand -hex 32)}
+      SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:-}
+      REDLINE_ADMIN_PASSWORD: ${REDLINE_ADMIN_PASSWORD:-}
+      REDLINE_DOMAIN: ${REDLINE_DOMAIN}
+      PREVIEW_DOMAIN: ${PREVIEW_DOMAIN:-preview.${REDLINE_DOMAIN}}
+      APP_URL: ${APP_URL:-https://${REDLINE_DOMAIN}}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes:
+      - redline_app_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid,nodev
+    cpus: "${APP_CPUS:-1.0}"
+    mem_limit: "${APP_MEM_LIMIT:-512m}"
+    pids_limit: ${APP_PIDS_LIMIT:-128}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      redline-sandbox:
+        condition: service_healthy
+    networks:
+      - redline_edge
+      - redline_internal
+
+  redline-sandbox:
+    build:
+      context: .
+      dockerfile: Dockerfile.sandbox
+      args:
+        INSTALL_OPENCODE: ${INSTALL_OPENCODE:-true}
+        INSTALL_AGY: ${INSTALL_AGY:-true}
+    container_name: redline-sandbox
+    restart: unless-stopped
+    stop_grace_period: 15s
+    logging: *default-logging
+    user: "${SANDBOX_UID:-1000}:${SANDBOX_GID:-1000}"
+    expose:
+      - "4100"
+    environment:
+      SANDBOX_PORT: 4100
+      SANDBOX_SECRET: ${SANDBOX_SECRET:?Set SANDBOX_SECRET in .env (openssl rand -hex 32)}
+      OPENCODE_PORT: 4096
+      OPENCODE_HOSTNAME: 127.0.0.1
+      OPENCODE_SERVER_PASSWORD: ${OPENCODE_SERVER_PASSWORD:?Set OPENCODE_SERVER_PASSWORD in .env (openssl rand -hex 32)}
+      OPENCODE_SERVER_USERNAME: ${OPENCODE_SERVER_USERNAME:-opencode}
+      WORKSPACE_DIR: /workspace
+      HOME: /home/node
+      XDG_CONFIG_HOME: /home/node/.config
+      XDG_DATA_HOME: /home/node/.local/share
+      XDG_STATE_HOME: /home/node/.local/state
+      OPENCODE_CONFIG_DIR: /home/node/.config/opencode
+      AGY_CONFIG_DIR: /home/node/.gemini/antigravity-cli
+      AGY_TIMEOUT_SECONDS: ${AGY_TIMEOUT_SECONDS:-300}
+      PREVIEW_DOMAIN: ${PREVIEW_DOMAIN:-preview.${REDLINE_DOMAIN}}
+      DEV_SERVER_PORT_START: ${DEV_SERVER_PORT_START:-5173}
+      DEV_SERVER_PORT_END: ${DEV_SERVER_PORT_END:-5273}
+      DEV_SERVER_ALLOWED_HOSTS: ${DEV_SERVER_ALLOWED_HOSTS:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      GH_TOKEN: ${GH_TOKEN:-}
+    volumes:
+      - redline_workspace:/workspace
+      - redline_opencode_config:/home/node/.config/opencode
+      - redline_opencode_data:/home/node/.local/share/opencode
+      - redline_opencode_state:/home/node/.local/state/opencode
+      - redline_agy_config:/home/node/.gemini
+      - redline_gh_config:/home/node/.config/gh
+    tmpfs:
+      - /tmp:size=256m,nosuid,nodev
+    cpus: "${SANDBOX_CPUS:-2.0}"
+    mem_limit: "${SANDBOX_MEM_LIMIT:-4g}"
+    pids_limit: ${SANDBOX_PIDS_LIMIT:-256}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4100/internal/ping').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - redline_internal
+      - redline_sandbox_egress
+
+networks:
+  redline_edge:
+    driver: bridge
+  redline_internal:
+    driver: bridge
+    internal: true
+  redline_sandbox_egress:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:
+  redline_app_data:
+  redline_workspace:
+  redline_opencode_config:
+  redline_opencode_data:
+  redline_opencode_state:
+  redline_agy_config:
+  redline_gh_config:

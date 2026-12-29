@@ -1,0 +1,41 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$REDLINE_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Content-Security-Policy "frame-ancestors 'none'"
+		Permissions-Policy "microphone=(self), camera=(), geolocation=()"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy redline-app:3000 {
+		flush_interval -1
+		health_uri /api/health
+		health_interval 30s
+		health_timeout 5s
+	}
+}
+
+{$PREVIEW_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Content-Security-Policy "frame-ancestors https://{$REDLINE_DOMAIN}"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	reverse_proxy redline-app:3000 {
+		flush_interval -1
+	}
+}
