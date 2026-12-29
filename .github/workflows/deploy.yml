@@ -65,13 +65,13 @@ jobs:
             git pull --ff-only
 
             echo "Building and starting containers..."
-            docker compose up -d --build --remove-orphans
+            docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build --remove-orphans
 
             echo "Waiting for containers to become healthy..."
             deadline=$((SECONDS + 120))
             while true; do
               unhealthy=0
-              for svc in redline-sandbox redline-app redline-proxy; do
+              for svc in redline-sandbox redline-app; do
                 state=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$svc" 2>/dev/null || echo "missing")
                 if [ "$state" != "healthy" ] && [ "$state" != "running" ]; then
                   unhealthy=1
@@ -85,8 +85,8 @@ jobs:
               fi
               if [ "$SECONDS" -ge "$deadline" ]; then
                 echo "ERROR: Timed out waiting for healthy containers."
-                docker compose ps
-                docker compose logs --tail=60
+                docker compose -f docker-compose.yml -f docker-compose.vps.yml ps
+                docker compose -f docker-compose.yml -f docker-compose.vps.yml logs --tail=60
                 exit 1
               fi
               sleep 5
@@ -104,11 +104,11 @@ jobs:
 
             if [ "$health_ok" -ne 1 ]; then
               echo "ERROR: Public health check failed at https://${REDLINE_DOMAIN}/api/health"
-              docker compose ps
-              docker compose logs --tail=60
+              docker compose -f docker-compose.yml -f docker-compose.vps.yml ps
+              docker compose -f docker-compose.yml -f docker-compose.vps.yml logs --tail=60
               exit 1
             fi
 
             docker image prune -f >/dev/null || true
-            docker compose ps
+            docker compose -f docker-compose.yml -f docker-compose.vps.yml ps
             echo "Deployment succeeded."

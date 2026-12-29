@@ -1,0 +1,10 @@
+# Production override for a VPS where the host Caddy already owns ports 80/443.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build
+services:
+  # Disable the bundled Caddy proxy; the host Caddy reverse-proxies to 127.0.0.1:3100.
+  redline-proxy:
+    profiles: ["bundled-proxy"]
+
+  redline-app:
+    ports:
+      - "127.0.0.1:3100:3000"
